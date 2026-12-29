@@ -149,6 +149,7 @@ test("one person's votes don't show to the next", async ({ page }) => {
   await upvote.click();
   await expect(upvote).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Log out" }).click();
-  await page.getByRole("link", { name: "New", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
+  await page.goBack(); // the feed as it was, unless we forget it
   await expect(upvote).toHaveAttribute("aria-pressed", "false");
 });
