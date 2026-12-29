@@ -47,7 +47,7 @@
         "properties" : {
           "code" : {
             "type" : "string",
-            "enum" : [ "invalid", "not-logged-in", "wrong-credentials", "username-taken", "not-found" ]
+            "enum" : [ "invalid", "not-logged-in", "wrong-credentials", "username-taken", "not-found", "server-error" ]
           },
           "message" : {
             "type" : "string"
@@ -119,10 +119,20 @@
             "type" : "string"
           },
           "community" : {
-            "type" : "string"
+            "description" : "null if the name can't be loaded",
+            "oneOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
           },
           "author" : {
-            "type" : "string"
+            "description" : "null if the name can't be loaded",
+            "oneOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
           },
           "score" : {
             "type" : "integer"
