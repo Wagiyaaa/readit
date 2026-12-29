@@ -2,6 +2,28 @@
 
 An agent never decides that its own work is done. The evidence does.
 
+## Two levels of checking
+The lead picks the level before any code, and writes it in the checklist. If unsure,
+it is full.
+
+| | Full | Light |
+|---|---|---|
+| For | Logins, permissions, votes, one person seeing another's data, and anything that could lose data | Pages, styling, and everything else |
+| Checklist | As many items as it needs | About 10 items |
+| Each test seen failing | Yes | Not needed |
+| Independent review | Until no serious bugs are left | One, of up to 20 minutes |
+
+A feature can have parts at both levels. `bin/check`, CI and an independent review are
+needed for every merge.
+
+## Serious bugs
+Only these stop a merge:
+- lost or damaged data
+- a security hole, or one person's votes or data shown to someone else
+- a main feature that doesn't work
+
+Any other bug becomes a GitHub issue, and is listed in the PR under "Known limits".
+
 ## Before any code
 The lead writes a checklist in `docs/checklists/<feature>.md`. Each item is
 something you can observe, with exact numbers where they matter:
@@ -13,15 +35,17 @@ Builders may ask for an item to be changed. They may not drop or reword one
 themselves.
 
 ## Done means all of these
-1. **Every item has a test,** named in the checklist. The test was seen failing
-   before the change, or when the code it protects was deliberately broken.
+1. **Every item has a test,** named in the checklist. At the full level, the test was
+   seen failing before the change, or when the code it protects was deliberately broken.
+   The PR says which tests were not seen failing.
 2. **`bin/check` prints `ALL CHECKS PASSED`** on the final commit, with nothing
    uncommitted, and CI passes on that same commit.
-3. **An independent reviewer found no open problems in that commit.** They get the
+3. **An independent reviewer found no serious bugs in that commit.** They get the
    checklist and the code, not the builder's opinion of it. They must try to break
-   it, and report what they ran and what happened. If the code changes after a
-   review, a reviewer checks the changes too.
-4. **Everything untested or uncertain is listed** in the PR under "Known limits".
+   it, and report what they ran and what happened. If a serious
+   bug is fixed after a review, a reviewer checks that fix.
+4. **Known bugs, and everything untested or uncertain, are listed** in the PR under
+   "Known limits".
 
 If any of these is missing, the work is **not done**. "Should work", "probably"
 and "looks good" are not evidence.
@@ -32,8 +56,8 @@ A report uses one of three words, followed by the evidence:
 - **DONE,** with all of these. If one is missing, the word is NOT DONE:
   - the commit
   - the last lines of `bin/check` on it, and the link to its CI run
-  - for each checklist item, its test, and how that test was seen failing
-  - the reviewer's verdict, and the commit they reviewed
+  - for each checklist item, its test, and whether it was seen failing
+  - the reviewer's verdict, the commit they reviewed, and what changed since
   - what is untested or uncertain, or "nothing known"
 - **NOT DONE:** what is missing or failing, with the output.
 - **BLOCKED:** the question that needs an answer, and from whom.

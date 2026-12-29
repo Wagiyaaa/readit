@@ -2,6 +2,8 @@
 
 **Changed on 2026-12-29:** Readit is now a system design project. You make the design decisions, Claude writes the code, and Clojure practice moves out of this repo. See "How we work".
 
+**Changed later that day:** the MVP got smaller, and checking now depends on the risk, so it is finished sooner.
+
 **Changed earlier:** the job post says the core app is Clojure, so the backend is now Clojure, not Rails. Capistrano stays, purely as the deploy tool. Your answers are included: close to Reddit, public GitHub repo, local demo first.
 
 ## Scope
@@ -46,12 +48,14 @@ You decide on designs, on anything that can't be undone, on anything that costs 
 0. **Clojure primer, alongside foundations:** short REPL exercises using Readit data: maps and vectors, pure functions, `map`/`filter`/`reduce`, threading macros, then atoms. You finished by writing the vote-score function and its tests.
    **Foundations:** repo in WSL2, Docker Compose, CI, decision records, API contract, quick proofs of Azurite uploads and a Capistrano JAR deploy.
 1. **One thin slice, one agent:** sign up → post → see it in a feed, tested and deployed. This sets the Clojure patterns everyone copies.
-2. **Voting first,** with one builder and one reviewer. Then, in this order:
+2. **The first full version (MVP),** in this order:
+   - voting (done)
    - comments and search, built in parallel
+   - test data, so the site looks and behaves as if people use it
    - community pages, joining, and member counts
-   - the redesign to look like Reddit, before uploads and the inbox add more screens
-3. **Parallel build:** inbox and email, moderation (with community rules and pinned posts), flair and saved posts, dashboards.
-4. **Prove it:** seed about 1M votes, load test, analyze results with a Clojure data library, fix the slowest queries, stop Elasticsearch mid-use, roll back a release.
+   - the redesign to look like Reddit, using the Impeccable design skill
+3. **After the MVP:** inbox and email, moderation (with community rules and pinned posts), flair and saved posts, image uploads, dashboards.
+4. **Prove it, also after the MVP:** seed about 1M votes, load test, analyze results with a Clojure data library, fix the slowest queries, stop Elasticsearch mid-use, roll back a release.
 5. **Later, if you want it:** a public URL.
 
 ## What keeps it from being AI slop
@@ -71,4 +75,4 @@ You decide on designs, on anything that can't be undone, on anything that costs 
 - To install in WSL2: a JDK, the Clojure CLI, Node, Ruby (for Capistrano only), Claude Code and the GitHub CLI. You sign in to GitHub yourself.
 
 ## Next step
-Phase 1 is done. Phase 2 starts with voting.
+Voting is done. Comments and search come next, then test data.
