@@ -15,9 +15,12 @@ is 503 with the code `search-unavailable`. A page past the end gives no posts an
 
 ## Setup
 - The address comes from `ELASTICSEARCH_URL`, and the alias from
-  `SEARCH_INDEX`. The real indexes add `-` and the time in digits to it.
+  `SEARCH_INDEX`. The real indexes add `-` and the time in milliseconds to it.
 - Each copy of the repo has two aliases, one for backend tests and one for browser
   tests, named like its databases. Tests delete only their own.
+- The browser test server deletes its indexes before the app starts. Backend tests
+  empty the index whenever they empty the tables, because ids start from 1 again.
+- Browser tests wait until search first answers, because `/health` answers earlier.
 - Never stop the shared Elasticsearch. Tests for "it is down" use an address where
   nothing listens, and a small server that accepts the connection but never answers.
 - Waiting times can be set, so tests don't wait for minutes.
@@ -46,23 +49,25 @@ is 503 with the code `search-unavailable`. A page past the end gives no posts an
 | 16 | `rebuild-search` gives the right index from an empty one, search works while it runs, and a post saved after the rebuild has read the posts, but before the switch, is found afterwards. The test holds the rebuild at that point, with a worker running. After a rebuild that crashed, search still works, and the next one removes what it left without touching another copy's index | |
 | 17 | The app stops within 4 seconds, even if Elasticsearch isn't answering or a rebuild is running, without losing a row | |
 | 18 | Posts without an outbox row are found after the app starts with no index | |
-| 19 | The index is created with our settings, also when Elasticsearch was down as the app started, and two workers starting at once leave exactly one index | |
-| 20 | `outbox` and `search` are in the module check | |
-| 21 | The number of queries doesn't grow with the number of results | |
-| 22 | Tests use the two aliases named in Setup, and start them from nothing | |
+| 19 | With no index and one post that always gets 400 or 500, the others are still found | |
+| 20 | After 5 rebuilds that failed halfway, at most one unfinished index is left | |
+| 21 | The index is created with our settings, also when Elasticsearch was down as the app started, and two workers starting at once leave exactly one index | |
+| 22 | `outbox` and `search` are in the module check | |
+| 23 | The number of queries doesn't grow with the number of results | |
+| 24 | Tests use the two aliases named in Setup, and start them from nothing | |
 
 ## Page
 
 | # | What must be true | Test |
 |---|---|---|
-| 23 | Searching from the box at the top, on any page, shows the results at an address that can be reloaded and shared | |
-| 24 | Back returns to the earlier search, and the box shows its words | |
-| 25 | No results, and search being unavailable, each give a clear message | |
-| 26 | If a slow answer to an earlier search arrives late, it doesn't replace the newer results | |
-| 27 | Votes work in the results as in the feed, and are gone after logging out | |
-| 28 | The box works with a keyboard and has a name for screen readers | |
-| 29 | The top bar with the search box fits on a phone without sideways scrolling | |
-| 30 | Words from a post or the address holding HTML show as text | |
+| 25 | Searching from the box at the top, on any page, shows the results at an address that can be reloaded and shared | |
+| 26 | Back returns to the earlier search, and the box shows its words | |
+| 27 | No results, and search being unavailable, each give a clear message | |
+| 28 | If a slow answer to an earlier search arrives late, it doesn't replace the newer results | |
+| 29 | Votes work in the results as in the feed, and are gone after logging out | |
+| 30 | The box works with a keyboard and has a name for screen readers | |
+| 31 | The top bar with the search box fits on a phone without sideways scrolling | |
+| 32 | Words from a post or the address holding HTML show as text | |
 
 ## Working side by side
 Comments and search both change `main.clj`, `handlers.clj`, the API files, `test_db.clj`

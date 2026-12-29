@@ -61,8 +61,11 @@ Every post in the API gains `comment-count`.
 | 29 | The feed shows each post's number of comments, linking to the post | |
 
 ## More replies
-- `skip` is how far the page has got in the server's list: the last `skip`, plus the
-  direct replies in that answer (or top-level comments, at the top).
+- Each comment has its own `skip`, and so does the top level. It is how far the page
+  has got in the server's list of direct replies.
+- It starts at the number of direct replies in the answer that first showed the
+  comment. It moves only when the page asks for that comment's replies, by the number
+  of direct replies in the answer.
 - The page ignores comments it already has, but still counts them in `skip`. Comments
   written here don't count until the server sends them.
 - If an answer holds nothing new but `hidden` isn't 0, the page asks again by itself.
