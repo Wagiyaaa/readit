@@ -7,6 +7,8 @@ import {
   useState,
 } from "react";
 import { api, send, type User } from "./api";
+import { forgetFeeds } from "./useFeed";
+import { forgetVotes } from "./votes";
 
 type UserState = {
   /** undefined while we don't know yet, null when logged out */
@@ -18,7 +20,11 @@ const UserContext = createContext<UserState | null>(null);
 
 export function UserProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<User | null>();
-  const setUser = useCallback((next: User | null) => setUserState(next), []);
+  const setUser = useCallback((next: User | null) => {
+    forgetFeeds();
+    forgetVotes();
+    setUserState(next);
+  }, []);
 
   useEffect(() => {
     send(api.GET("/api/me")).then(({ data }) =>

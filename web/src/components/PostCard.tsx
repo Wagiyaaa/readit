@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { Post } from "../api";
 import { timeAgo } from "../timeAgo";
+import { VoteButtons } from "./VoteButtons";
 
 export function PostCard({ post, full = false }: { post: Post; full?: boolean }) {
   return (
@@ -26,9 +27,7 @@ export function PostCard({ post, full = false }: { post: Post; full?: boolean })
       {post.body && (
         <p className={full ? "post-body" : "post-body post-preview"}>{post.body}</p>
       )}
-      <div className="score">
-        {post.score} {Math.abs(post.score) === 1 ? "point" : "points"}
-      </div>
+      <VoteButtons post={post} />
     </article>
   );
 }

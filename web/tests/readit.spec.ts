@@ -1,59 +1,14 @@
 import {
-  type APIRequestContext,
-  test as base,
+  createPostThroughApi,
   expect,
-  type Page,
-} from "@playwright/test";
-
-const password = "correct horse battery";
-const uniqueName = () => `user_${Math.random().toString(36).slice(2, 10)}`;
-
-// Every test also fails if the page breaks its own security policy or crashes
-const test = base.extend<{ watchForProblems: undefined }>({
-  watchForProblems: [
-    async ({ page }, use) => {
-      const problems: string[] = [];
-      page.on("pageerror", (error) => problems.push(error.message));
-      page.on("console", (message) => {
-        if (message.text().includes("Content Security Policy"))
-          problems.push(message.text());
-      });
-      await use(undefined);
-      expect(problems).toEqual([]);
-    },
-    { auto: true },
-  ],
-});
-
-async function fillAccountForm(page: Page, username: string, secret = password) {
-  await page.getByLabel("Username").fill(username);
-  await page.getByLabel("Password").fill(secret);
-}
-
-async function signUp(page: Page) {
-  const username = uniqueName();
-  await page.goto("/signup");
-  await fillAccountForm(page, username);
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
-  return username;
-}
-
-async function createPostThroughApi(request: APIRequestContext, title: string) {
-  const answer = await request.post("/api/posts", {
-    data: { community: "clojure", title },
-  });
-  expect(answer.status()).toBe(201);
-}
-
-async function scrollToEnd(page: Page) {
-  await expect(async () => {
-    await page.keyboard.press("End");
-    await expect(page.getByText("You've reached the end.")).toBeVisible({ timeout: 200 });
-  }).toPass();
-}
-
-const titles = (page: Page) => page.getByRole("article").getByRole("heading");
+  fillAccountForm,
+  password,
+  scrollToEnd,
+  signUp,
+  test,
+  titles,
+  uniqueName,
+} from "./helpers";
 
 test("sign up, post, find it in the feed, log out @phone", async ({ page }) => {
   const username = await signUp(page);

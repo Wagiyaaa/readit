@@ -30,5 +30,5 @@
 (defn empty-tables
   "Use as a fixture, so every test starts without users or posts."
   [test]
-  (jdbc/execute-one! @pool ["truncate users, sessions, posts restart identity"])
+  (jdbc/execute-one! @pool ["truncate users, sessions, posts, votes restart identity"])
   (test))

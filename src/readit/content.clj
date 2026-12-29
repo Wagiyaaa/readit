@@ -15,6 +15,26 @@
 (defn get-post [db id]
   (db/query-one db {:select columns :from [:posts] :where [:= :id id]}))
 
+(defn change-score!
+  "Adds `change` to the post's score and returns the new score."
+  [db id change]
+  (:score (db/query-one db {:update :posts
+                            :set {:score [:+ :score change]}
+                            :where [:= :id id]
+                            :returning [:score]})))
+
+(defn correct-scores!
+  "`scores` maps post ids to their right score; posts not in it should have 0.
+  Returns how many posts were wrong."
+  [db scores]
+  (let [wrong (for [{:keys [id score]} (db/query db {:select [:id :score] :from [:posts]})
+                    :let [right (get scores id 0)]
+                    :when (not= score right)]
+                {:id id :score right})]
+    (doseq [{:keys [id score]} wrong]
+      (db/query-one db {:update :posts :set {:score score} :where [:= :id id]}))
+    (count wrong)))
+
 (def sort-columns {"hot" :hot-rank, "new" :created-at})
 
 (defn list-posts

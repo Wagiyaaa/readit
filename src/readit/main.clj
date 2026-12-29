@@ -6,6 +6,7 @@
             [clojure.tools.logging :as log]
             [integrant.core :as ig]
             [readit.db :as db]
+            [readit.voting :as voting]
             [readit.web.app :as app]
             [ring.adapter.jetty :as jetty]))
 
@@ -46,8 +47,22 @@
 (defmethod ig/halt-key! ::server [_ server]
   (.stop server))
 
-(defn -main [& _]
+(defn recount-scores!
+  "Corrects scores that don't match the votes."
+  []
+  (let [system (ig/init (config) [::pool])]
+    (println "Corrected" (voting/recount! (db/with-options (::pool system))) "scores")
+    (ig/halt! system)))
+
+(defn start! []
   (let [system (ig/init (config))]
     (.addShutdownHook (Runtime/getRuntime) (Thread. #(ig/halt! system)))
     (log/info "Readit" (version) "is listening on port"
               (get-in (config) [::server :port]))))
+
+(defn -main [& [command]]
+  (case command
+    nil (start!)
+    "recount-scores" (recount-scores!)
+    (do (println "Unknown command:" command)
+        (System/exit 1))))

@@ -9,7 +9,7 @@
 (def port (parse-long (or (System/getenv "E2E_PORT") "8090")))
 
 (defn- reset-data! [pool]
-  (jdbc/execute-one! pool ["truncate users, sessions, posts restart identity"])
+  (jdbc/execute-one! pool ["truncate users, sessions, posts, votes restart identity"])
   ;; Nobody can log in as this user, because the hash matches no password
   (jdbc/execute-one! pool ["insert into users (username, password_hash)
                             values ('seed_user', 'none')"])

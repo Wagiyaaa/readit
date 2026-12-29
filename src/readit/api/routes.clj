@@ -58,6 +58,17 @@
            :responses {200 {:description "The post" :body #'schemas/Post}
                        404 (error "No such post")}
            :handler (handlers :get-post)}}]
+   ["/posts/:id/vote"
+    {:put {:summary "Set your vote on a post"
+           :description "Sending the same vote again changes nothing."
+           :openapi (merge needs-login needs-body {:operationId "vote"})
+           :parameters {:path #'schemas/PostPath
+                        :body #'schemas/NewVote}
+           :responses {200 {:description "The new score" :body #'schemas/VoteResult}
+                       401 (error "Not logged in")
+                       404 (error "No such post")
+                       422 (error "Invalid direction")}
+           :handler (handlers :vote)}}]
    ["/communities"
     {:get {:summary "The names of all communities"
            :openapi {:operationId "listCommunities"}

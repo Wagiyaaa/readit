@@ -2,53 +2,14 @@
   "Sends requests through the whole app to a real database."
   (:require [clojure.string :as str]
             [clojure.test :refer [are deftest is testing use-fixtures]]
-            [jsonista.core :as json]
             [readit.communities :as communities]
             [readit.db :as db]
             [readit.identity :as identity]
             [readit.test-db :as test-db]
-            [readit.web.app :as app]))
+            [readit.test-http :refer [code cookie create-post get-feed password send-raw
+                                      send-request set-cookie sign-up]]))
 
 (use-fixtures :each test-db/empty-tables)
-
-(def password "correct horse battery")
-
-(defn send-raw [method uri {:keys [cookie body query content-type]}]
-  (let [app (app/app {:db (test-db/connection) :secure-cookies? false :version "test"})
-        response (app {:request-method method
-                       :uri uri
-                       :query-string query
-                       :headers (cond-> {"content-type" (or content-type "application/json")}
-                                  cookie (assoc "cookie" cookie))
-                       :body (when body (java.io.ByteArrayInputStream. (.getBytes body "UTF-8")))})
-        text (some-> (:body response) slurp)]
-    (assoc response :body (when-not (str/blank? text)
-                            (json/read-value text json/keyword-keys-object-mapper)))))
-
-(defn send-request
-  ([method uri] (send-request method uri {}))
-  ([method uri {:keys [json] :as options}]
-   (send-raw method uri (cond-> options
-                          json (assoc :body (json/write-value-as-string json))))))
-
-(defn set-cookie [response]
-  (first (get-in response [:headers "Set-Cookie"])))
-
-(defn cookie [response]
-  (first (str/split (set-cookie response) #";")))
-
-(defn sign-up [username]
-  (send-request :post "/api/users" {:json {:username username :password password}}))
-
-(defn create-post [cookie title]
-  (send-request :post "/api/posts" {:cookie cookie
-                                    :json {:community "clojure" :title title}}))
-
-(defn get-feed [query]
-  (send-request :get "/api/feed" {:query query}))
-
-(defn code [response]
-  [(:status response) (get-in response [:body :code])])
 
 (deftest signing-up
   (let [response (sign-up "Ana")]
@@ -103,7 +64,7 @@
         response (create-post session "Hello")
         post (:body response)]
     (is (= 201 (:status response)))
-    (is (= {:id 1 :title "Hello" :body "" :community "clojure" :author "ana" :score 0}
+    (is (= {:id 1 :title "Hello" :body "" :community "clojure" :author "ana" :score 0 :my-vote "none"}
            (dissoc post :created-at)))
     (is (= post (:body (send-request :get "/api/posts/1"))))
     (are [expected actual] (= expected (code actual))
