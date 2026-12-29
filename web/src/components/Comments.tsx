@@ -28,7 +28,9 @@ export function Comments({ post, onWritten }: Props) {
 
   // A link to #comments should show them, but Back returns to where you were
   const section = useRef<HTMLElement>(null);
-  const jump = useLocation().hash === "#comments" && useNavigationType() !== "POP";
+  const { hash } = useLocation();
+  const cameBack = useNavigationType() === "POP";
+  const jump = hash === "#comments" && !cameBack;
   useEffect(() => {
     if (jump) section.current?.scrollIntoView();
   }, [jump]);
