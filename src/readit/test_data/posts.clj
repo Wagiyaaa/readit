@@ -42,12 +42,18 @@
   (* (min 1 (/ age half-a-day))
      (Math/pow (chance/number [:popularity n]) steepness)))
 
+(defn- vote-amount [n age topic]
+  (let [a-few (+ 1 (* 6 (chance/number [:a-few n])))]
+    (or (:votes topic)
+        (long (+ a-few (* 450 (popularity n age 8)))))))
+
 (defn- post-votes [{:keys [people]} n age topic]
-  (let [disliked? (and (nil? (:votes topic)) (< (chance/number [:disliked n]) 0.04))
-        amount (or (:votes topic)
-                   (long (+ (if disliked? 8 (inc (* 6 (chance/number [:a-few n])))) (* 450 (popularity n age 8)))))
-        liked (if disliked? 0.25 (+ 0.8 (* 0.19 (chance/number [:liked n]))))]
-    (votes/votes people amount liked [:post-vote n])))
+  (let [amount (vote-amount n age topic)]
+    ;; With enough votes that most of these posts end up below zero
+    (if (and (nil? (:votes topic)) (< (chance/number [:disliked n]) 0.04))
+      (votes/votes people (+ 8 amount) 0.25 [:post-vote n])
+      (votes/votes people amount (+ 0.8 (* 0.19 (chance/number [:liked n])))
+                   [:post-vote n]))))
 
 (defn- comment-amount [n age topic]
   (or (:comments topic)
