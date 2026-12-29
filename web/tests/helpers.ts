@@ -39,6 +39,12 @@ export async function signUp(page: Page) {
   return username;
 }
 
+/** Waits for the answer, because opening another page first would cancel it. */
+export async function logOut(page: Page) {
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
+}
+
 export async function createPostThroughApi(request: APIRequestContext, title: string) {
   const answer = await request.post("/api/posts", {
     data: { community: "clojure", title },

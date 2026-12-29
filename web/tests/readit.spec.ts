@@ -2,6 +2,7 @@ import {
   createPostThroughApi,
   expect,
   fillAccountForm,
+  logOut,
   password,
   scrollToEnd,
   signUp,
@@ -30,8 +31,7 @@ test("sign up, post, find it in the feed, log out @phone", async ({ page }) => {
 
   await page.reload();
   await expect(page.getByText(username, { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Log out" }).click();
-  await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
+  await logOut(page);
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -72,7 +72,7 @@ test("Back returns to the same place in the feed", async ({ page }) => {
 
 test("logging in returns you to the page you wanted", async ({ page }) => {
   const username = await signUp(page);
-  await page.getByRole("button", { name: "Log out" }).click();
+  await logOut(page);
   await page.goto("/submit");
   await fillAccountForm(page, username, "the wrong password");
   await page.getByRole("button", { name: "Log in" }).click();

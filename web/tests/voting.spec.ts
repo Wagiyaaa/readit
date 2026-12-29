@@ -3,6 +3,7 @@ import {
   createPostThroughApi,
   expect,
   fillAccountForm,
+  logOut,
   signUp,
   test,
   uniqueName,
@@ -24,6 +25,8 @@ async function openNewPost(page: Page) {
 }
 
 async function expectVote(page: Page, points: string, pressed: "up" | "down" | "none") {
+  // Wait for the post's own page, because the feed shows many scores
+  await expect(score(page)).toHaveCount(1);
   await expect(score(page)).toHaveText(points);
   await expect(up(page)).toHaveAttribute("aria-pressed", String(pressed === "up"));
   await expect(down(page)).toHaveAttribute("aria-pressed", String(pressed === "down"));
@@ -101,8 +104,7 @@ test("quick clicks end on the last choice", async ({ page }) => {
 
 test("voting when logged out leads to login, then back", async ({ page }) => {
   const { id, username } = await openNewPost(page);
-  await page.getByRole("button", { name: "Log out" }).click();
-  await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
+  await logOut(page);
   await page.goto(`/posts/${id}`);
   await up(page).click();
   await expect(page).toHaveURL(/\/login/);
@@ -173,11 +175,6 @@ async function openVotedPost(page: Page) {
   await saved;
   const card = page.getByRole("article").filter({ hasText: post.title });
   return { ...post, upvote: card.getByRole("button", { name: "Upvote" }) };
-}
-
-async function logOut(page: Page) {
-  await page.getByRole("button", { name: "Log out" }).click();
-  await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
 }
 
 test("logging out on the feed clears the votes on screen", async ({ page }) => {
