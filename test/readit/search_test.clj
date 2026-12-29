@@ -639,6 +639,24 @@
                                   (remove #(str/includes? (:path %) "/_doc/")
                                           @(:requests server)))))))))))
 
+(deftest a-worker-looks-again-before-building
+  (add-post! "Bread")
+  (let [first-look? (atom true)]
+    (with-server (fn [request]
+                   (if (and (str/includes? (:path request) "/_alias/")
+                            (compare-and-set! first-look? true false))
+                     ;; No index yet, but another worker builds one before this
+                     ;; answer arrives
+                     (do (rebuild!) {:status 404 :body {}})
+                     (test-elastic/forward request)))
+      (fn [server]
+        (with-worker (elastic-at (:url server)) short-waits
+          #(is (wait-until 10000 (comp empty? rows))))
+        (is (not-any? (fn [{:keys [method path]}]
+                        (and (= "PUT" method) (not (str/includes? path "/_doc/"))))
+                      @(:requests server)))))
+    (is (= [true] (map :live? (indexes))))))
+
 ;; Stopping
 
 (defn worker-running? [system]
