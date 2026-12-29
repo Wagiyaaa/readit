@@ -23,6 +23,17 @@
       (outbox/add! tx post-saved [(:id saved)])
       saved)))
 
+(defn add-made-up-post!
+  "Like `create-post!`, but also takes :created-at, :score and :comment-count. The
+  last two must match the votes and comments that you add. Returns the id. Call this in
+  a transaction."
+  [tx post]
+  (let [row (select-keys post [:community-id :author-id :title :body
+                               :created-at :score :comment-count])
+        {:keys [id]} (db/query-one tx {:insert-into :posts :values [row] :returning [:id]})]
+    (outbox/add! tx post-saved [id])
+    id))
+
 (defn get-post [db id]
   (db/query-one db {:select columns :from [:posts] :where [:= :id id]}))
 

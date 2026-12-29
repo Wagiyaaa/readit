@@ -49,6 +49,24 @@
         (comments/change-votes! tx comment-id {:upvotes (change-in 1 change)
                                                :downvotes (change-in -1 change)})))))
 
+(defn- add-made-up! [tx {:keys [table target]} votes]
+  (doseq [batch (partition-all 1000 votes)]
+    (db/query tx {:insert-into table
+                  :values (for [{:keys [direction] :as vote} batch]
+                            (assoc (select-keys vote [:user-id target])
+                                   :direction (direction->number direction)))})))
+
+(defn add-made-up-votes!
+  "Adds many votes at once. Each has :post-id, :user-id and :direction. Doesn't change
+  any score: the posts must already have the right one."
+  [tx votes]
+  (add-made-up! tx post-votes votes))
+
+(defn add-made-up-comment-votes!
+  "The same as `add-made-up-votes!`, with :comment-id."
+  [tx votes]
+  (add-made-up! tx comment-votes votes))
+
 (defn- find-votes [db {:keys [table target]} user-id ids]
   (if (or (nil? user-id) (empty? ids))
     {}

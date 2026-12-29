@@ -5,7 +5,7 @@
             [clojure.test :refer [deftest is testing]]))
 
 (def modules #{"identity" "communities" "content" "comments" "voting" "feed" "threads"
-               "outbox" "search"})
+               "outbox" "search" "test-data"})
 
 (defn private-module
   "The module that `namespace` is a private part of, or nil. For example,
@@ -44,7 +44,7 @@
   (is (= modules
          (->> (.listFiles (io/file "src/readit"))
               (filter #(.isFile %))
-              (map #(str/replace (.getName %) ".clj" ""))
+              (map #(-> (.getName %) (str/replace ".clj" "") (str/replace "_" "-")))
               ;; Shared code that is not a module
               (remove #{"main" "db" "extras"})
               set))))

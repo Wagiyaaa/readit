@@ -8,6 +8,7 @@
             [readit.comments :as comments]
             [readit.db :as db]
             [readit.search :as search]
+            [readit.test-data :as test-data]
             [readit.voting :as voting]
             [readit.web.app :as app]
             [ring.adapter.jetty :as jetty]))
@@ -93,16 +94,44 @@
       (println "Search is up to date")
       (finally (ig/halt! system)))))
 
+(defn times
+  "How many times the usual amount to add: a whole number from 1 to 100. Returns nil
+  for anything else."
+  [text]
+  (let [number (parse-long (or text "1"))]
+    (when (and number (<= 1 number 100))
+      number)))
+
+(defn describe-added [{:keys [people posts votes comments comment-votes] :as added}]
+  (if added
+    (format "Added %d people, %d posts, %d votes, %d comments and %d votes on comments"
+            people posts votes comments comment-votes)
+    "The test data is already there. Nothing was added."))
+
+(defn add-test-data!
+  "Fills the site with made-up people, posts, votes and comments."
+  [times]
+  (let [system (ig/init (config) [::pool])]
+    (try
+      (println (describe-added (test-data/add! (db/with-options (::pool system)) times)))
+      (finally (ig/halt! system)))))
+
+(defn- stop-with-error [& message]
+  (apply println message)
+  (System/exit 1))
+
 (defn start! []
   (let [system (ig/init (config))]
     (.addShutdownHook (Runtime/getRuntime) (Thread. #(ig/halt! system)))
     (log/info "Readit" (version) "is listening on port"
               (get-in (config) [::server :port]))))
 
-(defn -main [& [command]]
+(defn -main [& [command amount]]
   (case command
     nil (start!)
     "recount-scores" (recount-scores!)
     "rebuild-search" (rebuild-search!)
-    (do (println "Unknown command:" command)
-        (System/exit 1))))
+    "add-test-data" (if-let [times (times amount)]
+                      (add-test-data! times)
+                      (stop-with-error "Give a whole number from 1 to 100, not" amount))
+    (stop-with-error "Unknown command:" command)))

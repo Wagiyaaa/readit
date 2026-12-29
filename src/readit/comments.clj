@@ -36,6 +36,33 @@
         (content/change-comment-count! tx post-id 1)
         saved))))
 
+(defn- next-ids!
+  "Takes `amount` new ids from Postgres, lowest first."
+  [db amount]
+  (sort (map :id (db/query db {:select [[[:nextval [:pg_get_serial_sequence "comments" "id"]]
+                                         :id]]
+                               :from [[[:generate_series 1 amount]]]}))))
+
+(defn add-made-up-comments!
+  "Adds a whole thread and returns the ids, in the same order. Each comment has
+  :author-id, :body (nil if deleted), :created-at, :upvotes and :downvotes. :parent is
+  the place in `thread` of the comment it answers, which must come earlier, or nil.
+  The votes and the post's comment count must match what you add. Call this in a
+  transaction."
+  [tx post-id thread]
+  (let [ids (vec (next-ids! tx (count thread)))
+        rows (for [[id {:keys [parent] :as comment}] (map vector ids thread)]
+               (assoc (select-keys comment [:author-id :body :created-at
+                                            :upvotes :downvotes])
+                      :id id
+                      :post-id post-id
+                      :parent-id (when parent (ids parent))))]
+    (doseq [batch (partition-all 1000 rows)]
+      ;; Postgres only accepts ids we chose if we say so
+      (db/query tx {:insert-into [{:overriding-value :system} :comments]
+                    :values batch}))
+    ids))
+
 (defn delete!
   "Erases the text for good. Returns :deleted, :not-allowed or :not-found.
   Deleting your own comment again is fine."

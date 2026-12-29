@@ -49,3 +49,25 @@
           (db/query db {:select [:id :username]
                         :from [:users]
                         :where [:in :id (set ids)]}))))
+
+(defn add-made-up-people!
+  "Each has a :username and :created-at. Nobody can log in as them. Skips names that
+  somebody already has, and returns the ids of the others, in order."
+  [db people]
+  (->> (db/query db {:insert-into :users
+                     :values (for [person people]
+                               (assoc (select-keys person [:username :created-at])
+                                      :password-hash passwords/unusable-hash))
+                     :on-conflict [[:lower :username]]
+                     :do-nothing true
+                     :returning [:id]})
+       (map :id)
+       sort))
+
+(defn made-up-people?
+  "Have any been added?"
+  [db]
+  (some? (db/query-one db {:select [:id]
+                           :from [:users]
+                           :where [:= :password-hash passwords/unusable-hash]
+                           :limit 1})))
