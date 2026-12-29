@@ -55,10 +55,13 @@
 (deftest every-test-is-run
   (is (empty? (unexpected-files "test" "_test.clj")))
   (is (empty? (unexpected-files "web/tests" ".spec.ts")))
+  (testing "browser tests live in web/tests"
+    (is (empty? (filter #(re-find #"\.(spec|test)\.\w+$" (str %))
+                        (file-seq (io/file "web/src"))))))
   (testing "no test is expected to fail"
     (doseq [file (file-seq (io/file "web/tests")) :when (.isFile file)]
       (is (not (re-find #"\.(fail|fixme)\b" (slurp file))) (str file))))
   (testing "helpers hold no tests"
     (doseq [file (concat (file-seq (io/file "test")) (file-seq (io/file "web/tests")))
             :when (test-helpers (.getName file))]
-      (is (not (re-find #"\(\S*(deftest|defspec) |\btest\(" (slurp file))) (str file)))))
+      (is (not (re-find #"\(\S*(deftest|defspec)\s|\btest\(" (slurp file))) (str file)))))

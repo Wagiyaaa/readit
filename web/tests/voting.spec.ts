@@ -192,7 +192,13 @@ test("going back after logging out doesn't show the old votes", async ({ page })
   const { upvote } = await openVotedPost(page);
   await page.goto("/?sort=new");
   await expect(upvote).toHaveAttribute("aria-pressed", "true");
+  // Logging out opens the hot feed. Keep the post out of it, because loading it
+  // again would correct the old vote by accident.
+  await page.route("**/api/feed?sort=hot", (route) =>
+    route.fulfill({ json: { posts: [], "next-cursor": null } }),
+  );
   await logOut(page);
+  await expect(page.getByText("No posts yet.")).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL("/?sort=new");
   await expect(upvote).toHaveAttribute("aria-pressed", "false");
