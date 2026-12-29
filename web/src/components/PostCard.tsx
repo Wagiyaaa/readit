@@ -23,7 +23,11 @@ function PostMeta({ post, full }: { post: Post; full: boolean }) {
         </strong>
         <span className="dot">•</span>
         <TimeAgo date={post["created-at"]} short={full} />
-        {full && <div>{post.author ? `u/${post.author}` : "Author unavailable"}</div>}
+        {full && (
+          <div className="post-author">
+            {post.author ? `u/${post.author}` : "Author unavailable"}
+          </div>
+        )}
       </div>
     </div>
   );

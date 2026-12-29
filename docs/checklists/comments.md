@@ -61,7 +61,7 @@ Every post in the API gains `comment-count`.
 | 25 | Deleting asks first, then shows "[deleted]" and keeps the replies. Only your own comments offer it | deleting asks first, and keeps the replies; if deleting fails, the comment stays and a message appears |
 | 26 | Comment votes follow the same rules as post votes: shown at once, taken back on failure, last click wins, and gone after logging out. Voting on a comment doesn't change a post with the same id | quick comment votes show at once, and end on the last choice; a comment vote that can't be saved goes back, and says so; comment votes are gone after logging out; a vote on a comment doesn't change the post with the same id |
 | 27 | A comment holding HTML shows it as text | HTML in a comment shows as text |
-| 28 | Any depth of replies fits on a phone without sideways scrolling. Replies below level 10 aren't indented further | a thread 25 levels deep fits on a phone |
+| 28 | Any depth of replies fits on a phone without sideways scrolling. Replies below level 10, or level 5 on a phone, aren't indented further | a thread 25 levels deep fits on a phone |
 | 29 | The feed shows each post's number of comments, linking to the post | the feed shows the number of comments, also after writing one |
 
 ## More replies

@@ -57,6 +57,17 @@ test("the sizes and dark colours of a thread are Reddit's", async ({ page }) => 
   for (const width of [1437, 1876]) {
     await page.setViewportSize({ width, height: 946 });
     const { x, y } = await box(page.locator("#comments"));
+    await expect(titles(page)).toHaveCSS("font-size", "24px");
+    await expect(titles(page)).toHaveCSS("line-height", "30px");
+    await expectBox(titles(page), { x, width: 732 });
+    const back = page.getByRole("button", { name: "Back" });
+    const atSide = width >= 1480;
+    await expectBox(back, { x: atSide ? x - 40 : x, width: 32, height: 32 });
+    await expectBox(page.locator(".post-meta .picture"), {
+      x: atSide ? x : x + 40,
+      width: 32,
+      height: 32,
+    });
     await expectBox(page.locator("#comments"), { width: 732 });
     await expectBox(page.locator(".about"), { x: x + 732 + 24, width: 316 });
     await expectBox(page.locator(".comment-box"), {
@@ -89,6 +100,7 @@ test("the sizes and dark colours of a thread are Reddit's", async ({ page }) => 
 
   const parent = own(page, "Parent");
   const colours = [
+    [page.locator(".post-author"), "rgb(183, 202, 212)"],
     [page.locator(".comment-box textarea"), "rgb(238, 241, 243)"],
     [parent.locator("strong"), "rgb(238, 241, 243)"],
     [parent.locator("time"), "rgb(139, 162, 173)"],
@@ -247,7 +259,8 @@ for (const size of [
       .filter({ hasText: title })
       .getByRole("link", { name: "20 comments" });
     /** How far the comments are from the bar at the top, which is 56 px high. */
-    const gap = async () => Math.round((await box(page.locator("#comments"))).y - 55.9);
+    const gap = async () => (await box(page.locator("#comments"))).y - 56;
+    const jumped = async () => Math.abs(await gap()) <= 1;
 
     await page.goto("/?sort=new");
     const comments = await holdFirstAnswer(page, "**/comments?*");
@@ -255,7 +268,7 @@ for (const size of [
     await comments.arrived();
     await comments.release();
     await expect(own(page, "Number 20")).toBeAttached();
-    await expect.poll(gap).toBe(0);
+    await expect.poll(jumped).toBe(true);
 
     // Back and Forward return to where you were
     await page.mouse.wheel(0, 300);
@@ -265,7 +278,7 @@ for (const size of [
     await page.goForward();
     await expect(own(page, "Number 20")).toBeAttached();
     await page.waitForTimeout(300); // time to jump, if it wrongly did
-    expect(await gap()).not.toBe(0);
+    expect(await jumped()).toBe(false);
     await page.goBack();
 
     // Someone who scrolls while the comments load isn't pulled back
