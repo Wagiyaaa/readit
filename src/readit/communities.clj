@@ -9,6 +9,11 @@
                     :from [:communities]
                     :where [:= [:lower :name] [:lower community-name]]}))
 
+(defn all-names [db]
+  (mapv :name (db/query db {:select [:name]
+                            :from [:communities]
+                            :order-by [[[:lower :name]]]})))
+
 (defn names
   "A map from community id to name, for all `ids` in one query."
   [db ids]

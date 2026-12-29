@@ -1,0 +1,220 @@
+// Bootstrap with Readit's own colors. Dark mode follows the device setting.
+$color-mode-type: media-query;
+
+$primary: #0b6e69;
+$body-color: #1c2726;
+$body-bg: #f3f6f5;
+$link-decoration: none;
+$link-hover-decoration: underline;
+$border-radius: 0.6rem;
+$border-radius-sm: 0.45rem;
+$border-radius-lg: 0.9rem;
+$headings-font-weight: 650;
+
+$body-color-dark: #dbe5e3;
+$body-bg-dark: #101716;
+$link-color-dark: #6fd0c8;
+
+@import "bootstrap/scss/functions";
+@import "bootstrap/scss/variables";
+@import "bootstrap/scss/variables-dark";
+@import "bootstrap/scss/maps";
+@import "bootstrap/scss/mixins";
+@import "bootstrap/scss/utilities";
+@import "bootstrap/scss/root";
+@import "bootstrap/scss/reboot";
+@import "bootstrap/scss/type";
+@import "bootstrap/scss/containers";
+@import "bootstrap/scss/forms";
+@import "bootstrap/scss/buttons";
+@import "bootstrap/scss/alert";
+@import "bootstrap/scss/spinners";
+@import "bootstrap/scss/helpers";
+@import "bootstrap/scss/utilities/api";
+
+:root {
+  --surface: #fff;
+  --line: #dce5e3;
+  --accent: #ffc857;
+
+  @media (prefers-color-scheme: dark) {
+    --surface: #182120;
+    --line: #2a3735;
+  }
+}
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+
+  .container-lg {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 3.5rem;
+  }
+
+  .btn {
+    white-space: nowrap;
+  }
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-right: auto;
+  color: inherit;
+  font-size: 1.3rem;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+
+  &:hover {
+    text-decoration: none;
+  }
+
+  img {
+    width: 2rem;
+  }
+}
+
+.username {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.layout {
+  display: grid;
+  gap: 1.5rem;
+  padding-block: 1.25rem 3rem;
+
+  @include media-breakpoint-up(lg) {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    align-items: start;
+  }
+}
+
+.panel,
+.post {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: $border-radius-lg;
+  padding: 1rem 1.15rem;
+}
+
+.about {
+  @include media-breakpoint-up(lg) {
+    position: sticky;
+    top: 4.75rem;
+  }
+}
+
+.narrow {
+  max-width: 26rem;
+  margin-inline: auto;
+}
+
+.posts {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.post {
+  position: relative;
+  overflow-wrap: anywhere;
+
+  h1,
+  h2 {
+    margin: 0.3rem 0 0.4rem;
+    font-size: 1.15rem;
+    line-height: 1.35;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+  }
+
+  h2 a {
+    color: inherit;
+
+    // Makes the whole card clickable, while screen readers get one short link
+    &::after {
+      position: absolute;
+      inset: 0;
+      content: "";
+    }
+  }
+
+  &:has(h2 a:hover) {
+    border-color: $primary;
+  }
+}
+
+.post-meta {
+  color: var(--bs-secondary-color);
+  font-size: 0.85rem;
+
+  strong {
+    color: var(--bs-body-color);
+  }
+}
+
+.post-body {
+  margin-bottom: 0.6rem;
+  white-space: pre-wrap;
+}
+
+.post-preview {
+  white-space: normal;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.score {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.feed-end {
+  min-height: 4rem;
+  padding: 1rem;
+  color: var(--bs-secondary-color);
+  text-align: center;
+}
+
+.invalid-feedback::first-letter {
+  text-transform: uppercase;
+}
+
+.sorts {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+
+  a {
+    padding: 0.35rem 0.95rem;
+    border-radius: 2rem;
+    color: inherit;
+    font-weight: 600;
+
+    &[aria-current="page"] {
+      background: $primary;
+      color: #fff;
+    }
+
+    &:not([aria-current]):hover {
+      background: var(--line);
+      text-decoration: none;
+    }
+  }
+}

@@ -7,3 +7,5 @@ target/
 node_modules/
 .env
 deploy/.keys/
+web/test-results/
+web/playwright-report/

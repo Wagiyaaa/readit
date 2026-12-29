@@ -1,0 +1,37 @@
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { api, send, type User } from "./api";
+
+type UserState = {
+  /** undefined while we don't know yet, null when logged out */
+  user: User | null | undefined;
+  setUser: (user: User | null) => void;
+};
+
+const UserContext = createContext<UserState | null>(null);
+
+export function UserProvider({ children }: { children: ReactNode }) {
+  const [user, setUserState] = useState<User | null>();
+  const setUser = useCallback((next: User | null) => setUserState(next), []);
+
+  useEffect(() => {
+    send(api.GET("/api/me")).then(({ data }) =>
+      // Keep the newer answer if someone logged in while this was loading
+      setUserState((current) => (current === undefined ? (data ?? null) : current)),
+    );
+  }, []);
+
+  return <UserContext value={{ user, setUser }}>{children}</UserContext>;
+}
+
+export function useUser(): UserState {
+  const state = useContext(UserContext);
+  if (!state) throw new Error("useUser needs a UserProvider");
+  return state;
+}

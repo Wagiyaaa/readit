@@ -5,8 +5,8 @@
             [readit.web.errors :as errors]
             [readit.web.handlers :as handlers]
             [readit.web.health :as health]
-            [readit.web.responses :as responses]
             [readit.web.session :as session]
+            [readit.web.site :as site]
             [reitit.coercion.malli :as malli]
             [reitit.ring :as ring]
             [reitit.ring.coercion :as coercion]
@@ -38,7 +38,6 @@
                          coercion/coerce-response-middleware
                          coercion/coerce-request-middleware
                          [session/wrap-user db]]}})
-   (ring/create-default-handler
-    {:not-found (constantly
-                 (muuntaja/format-response
-                  json-only {} responses/not-found))})))
+   (ring/routes (site/handler json-only)
+                (ring/create-default-handler))
+   {:middleware [site/wrap-security-headers]}))

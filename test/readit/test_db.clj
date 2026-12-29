@@ -6,16 +6,16 @@
 (def server-url
   (or (System/getenv "TEST_DATABASE_SERVER") "jdbc:postgresql://127.0.0.1:5433/"))
 
-(defn- url [database]
+(defn url [database]
   (str server-url database "?user=readit&password=readit"))
 
-(defn- create-database! []
+(defn create-database! [database]
   (let [admin (jdbc/get-datasource (url "readit"))]
-    (when-not (jdbc/execute-one! admin ["select 1 from pg_database where datname = 'readit_test'"])
-      (jdbc/execute-one! admin ["create database readit_test"]))))
+    (when-not (jdbc/execute-one! admin ["select 1 from pg_database where datname = ?" database])
+      (jdbc/execute-one! admin [(str "create database " database)]))))
 
 (def ^:private pool
-  (delay (create-database!)
+  (delay (create-database! "readit_test")
          (doto (db/connect (url "readit_test")) db/migrate!)))
 
 (defn connection []

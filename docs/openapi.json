@@ -144,6 +144,18 @@
         },
         "required" : [ "id", "title", "body", "community", "author", "score", "created-at" ]
       },
+      "readit.api.schemas.Communities" : {
+        "type" : "object",
+        "properties" : {
+          "communities" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "communities" ]
+      },
       "readit.api.schemas.FeedPage" : {
         "type" : "object",
         "properties" : {
@@ -390,6 +402,24 @@
         },
         "summary" : "One post",
         "operationId" : "getPost"
+      }
+    },
+    "/api/communities" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "Names in alphabetical order",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.Communities"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "The names of all communities",
+        "operationId" : "listCommunities"
       }
     },
     "/api/feed" : {

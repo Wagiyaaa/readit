@@ -24,6 +24,12 @@
          :extra-deps {io.github.cognitect-labs/test-runner
                       {:git/tag "v0.5.1" :git/sha "dfb30dd"}}
          :exec-fn cognitect.test-runner.api/test}
+  ;; clojure -M:run  -> start the app from source
+  :run {:extra-paths ["target/site"]
+        :main-opts ["-m" "readit.main"]}
+  ;; clojure -X:e2e-server  -> start the app with test data, for browser tests
+  :e2e-server {:extra-paths ["test" "target/site"]
+               :exec-fn readit.e2e-server/start!}
   ;; clojure -X:openapi  -> regenerate docs/openapi.json from the routes
   :openapi {:exec-fn readit.api.openapi/write!}
   ;; clojure -T:build jar  -> build target/readit.jar
