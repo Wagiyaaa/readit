@@ -21,17 +21,31 @@ make every vote update the index.
 - **Saving a post also adds an outbox row,** in the same transaction. A worker in the
   app takes rows, reads the post from Postgres, and writes it to Elasticsearch.
   Doing this twice is harmless. A finished row is deleted.
-- **If Elasticsearch can't be reached,** or answers 429 or 5xx, the worker leaves the
-  rows as they are and tries again every 5 seconds. If it rejects one post, that row
-  waits longer after each try, up to 5 minutes, and the others go on.
+  Rows are taken in the order they are due.
+- **When a write fails:** 400 and 413 mean Elasticsearch rejected that post. Its row
+  waits longer after each try, up to 5 minutes. Anything else, including a timeout,
+  is a fault in Elasticsearch. The worker stops the batch, and the row it tried is
+  due again in 5 seconds. Either way, one bad row can't hold up the others. With a
+  bulk request, this applies to each post's own answer.
 - **If Elasticsearch is down,** search says so. Everything else keeps working.
-- **The app searches through an alias,** a name that points to the current index. The
-  worker creates the index and alias, with our settings, if they are missing.
-- **`rebuild-search` fills a new index from Postgres,** then moves the alias to it.
-  Workers hold a shared Postgres advisory lock while they handle rows. The rebuild
-  holds the same lock alone until it has switched, so a post saved meanwhile waits
-  in the outbox and can't be lost.
-- **Existing posts** get an outbox row from the migration.
+- **The app searches and writes through an alias,** a name that points to the current
+  index. Writes use `require_alias=true`, so Elasticsearch never creates an index by
+  itself. While the alias is missing, search answers as if Elasticsearch were down.
+- **`rebuild-search` fills a new index from Postgres,** then moves the alias to it and
+  deletes the older indexes, including any left by a rebuild that crashed. It deletes
+  only names made of the alias, `-` and a time in digits, so other copies are safe.
+- **If the alias is missing, the worker runs the same rebuild.** This also covers posts
+  written before search existed, and an Elasticsearch that lost its data.
+- **A Postgres advisory lock keeps the two apart,** so a post saved during a rebuild
+  waits in the outbox and can't be lost:
+  - For each batch, a worker tries for the shared lock
+    (`pg_try_advisory_xact_lock_shared`). If refused, it waits outside the database
+    and tries again a few seconds later.
+  - `rebuild-search` waits for the lock alone (`pg_advisory_xact_lock`) before it
+    reads any post. It reads the posts and moves the alias while that transaction is
+    open, and gives up if that connection fails.
+  - A worker that finds the alias missing only tries for the lock alone. Once it has
+    it, it checks again that the alias is still missing.
 - We call Elasticsearch with Java's own HTTP client, so there is no new library.
 
 ## Modules
@@ -49,4 +63,5 @@ make every vote update the index.
 - A popular post that is the 101st best text match isn't shown at all.
 - New posts take a few seconds to appear in search, or until a rebuild finishes.
 - If votes change between two pages of results, a post can repeat or be missed.
+- If Elasticsearch loses its data, search is unavailable until the rebuild finishes.
 - Comments aren't searched yet.

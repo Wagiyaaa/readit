@@ -61,5 +61,5 @@ first locks the table it counts. This keeps them from waiting for each other for
 - With New, one new comment with hundreds of replies can fill the first answer.
 - With Best, a comment nobody voted on ranks below one with 1 up and 100 down. Reddit
   gives every comment its author's upvote; we don't.
-- "More replies" skips the replies already shown. If votes change the order in
+- "More replies" skips as many replies as the server has already sent. If votes change the order in
   between, one can be missed until the page is reloaded.

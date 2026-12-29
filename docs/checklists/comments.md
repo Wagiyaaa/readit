@@ -52,13 +52,24 @@ Every post in the API gains `comment-count`.
 | 20 | If saving fails, a message appears and the text is still in the box | |
 | 21 | Clicking Reply or the comment box when logged out leads to login, then back to the post | |
 | 22 | A thread can be collapsed and opened again, with a mouse and a keyboard, and a screen reader hears which | |
-| 23 | "More replies" adds the hidden replies in the right place, without repeats or gaps, also after writing a comment there. `skip` counts only comments that came from the server's lists, and the page ignores any it already has | |
+| 23 | "More replies" adds the hidden replies in the right place, without repeats or gaps, also after writing a comment there. See "More replies" below | |
 | 24 | Changing the order reorders the comments, and the choice survives a reload and Back | |
 | 25 | Deleting asks first, then shows "[deleted]" and keeps the replies. Only your own comments offer it | |
 | 26 | Comment votes follow the same rules as post votes: shown at once, taken back on failure, last click wins, and gone after logging out. Voting on a comment doesn't change a post with the same id | |
 | 27 | A comment holding HTML shows it as text | |
 | 28 | Any depth of replies fits on a phone without sideways scrolling. Replies below level 10 aren't indented further | |
 | 29 | The feed shows each post's number of comments, linking to the post | |
+
+## More replies
+- `skip` is how far the page has got in the server's list: the last `skip`, plus the
+  direct replies in that answer (or top-level comments, at the top).
+- The page ignores comments it already has, but still counts them in `skip`. Comments
+  written here don't count until the server sends them.
+- If an answer holds nothing new but `hidden` isn't 0, the page asks again by itself.
+
+An example the test must cover: with New, the newest comment has 250 replies and 50
+older comments are hidden. The reader writes a top-level comment, then opens the rest.
+All 50 must appear.
 
 ## Working side by side
 Comments and search both change `main.clj`, `handlers.clj`, the API files, `test_db.clj`

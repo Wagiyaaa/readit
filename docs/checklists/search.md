@@ -14,8 +14,9 @@ is 503 with the code `search-unavailable`. A page past the end gives no posts an
 `null`. Posts that are no longer in Postgres are dropped before splitting into pages.
 
 ## Setup
-- The address comes from `ELASTICSEARCH_URL`, and the index name from `SEARCH_INDEX`.
-- Each copy of the repo has two indexes, one for backend tests and one for browser
+- The address comes from `ELASTICSEARCH_URL`, and the alias from
+  `SEARCH_INDEX`. The real indexes add `-` and the time in digits to it.
+- Each copy of the repo has two aliases, one for backend tests and one for browser
   tests, named like its databases. Tests delete only their own.
 - Never stop the shared Elasticsearch. Tests for "it is down" use an address where
   nothing listens, and a small server that accepts the connection but never answers.
@@ -24,7 +25,6 @@ is 503 with the code `search-unavailable`. A page past the end gives no posts an
   `compose.yaml`. `bin/check` and the README must say it is needed.
 - The deployed app needs the address in `deploy/server/readit.env`, and must start
   when Elasticsearch is down.
-- The browser test server also adds outbox rows for the posts it creates.
 
 | # | What must be true | Test |
 |---|---|---|
@@ -42,14 +42,14 @@ is 503 with the code `search-unavailable`. A page past the end gives no posts an
 | 12 | A post written while Elasticsearch was down is found within 10 seconds of its return, without anyone doing anything | |
 | 13 | Two workers running at once handle every row, and neither handles a row the other is holding | |
 | 14 | A worker that stops after writing to Elasticsearch, but before deleting the row, leaves one search result, not two | |
-| 15 | One row that always fails doesn't stop the others, and is tried less and less often | |
-| 16 | `rebuild-search` gives the right index from an empty one, search works while it runs, and a post saved after the rebuild has read the posts, but before the switch, is found afterwards. The test holds the rebuild at that point, with a worker running | |
-| 17 | Stopping the app stops the worker within 5 seconds, even if Elasticsearch isn't answering, without losing a row | |
-| 18 | Posts that existed before this feature are found after the migration | |
-| 19 | The worker creates a missing index with our settings, also when Elasticsearch was down as the app started | |
+| 15 | One post that always gets 400 doesn't stop the others, and is tried less and less often. One that always gets 500 doesn't stop the others either | |
+| 16 | `rebuild-search` gives the right index from an empty one, search works while it runs, and a post saved after the rebuild has read the posts, but before the switch, is found afterwards. The test holds the rebuild at that point, with a worker running. After a rebuild that crashed, search still works, and the next one removes what it left without touching another copy's index | |
+| 17 | The app stops within 4 seconds, even if Elasticsearch isn't answering or a rebuild is running, without losing a row | |
+| 18 | Posts without an outbox row are found after the app starts with no index | |
+| 19 | The index is created with our settings, also when Elasticsearch was down as the app started, and two workers starting at once leave exactly one index | |
 | 20 | `outbox` and `search` are in the module check | |
 | 21 | The number of queries doesn't grow with the number of results | |
-| 22 | Tests use the two indexes named in Setup, and start them from nothing | |
+| 22 | Tests use the two aliases named in Setup, and start them from nothing | |
 
 ## Page
 
