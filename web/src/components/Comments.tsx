@@ -41,11 +41,12 @@ export function Comments({ post, onWritten }: Props) {
   return (
     <section ref={section} id="comments" className="panel comments">
       <h2 className="h5">{countComments(post["comment-count"])}</h2>
-      {user === null ? (
+      {user === null && (
         <Link to={loginPath} className="form-control comment-box">
           Log in to comment
         </Link>
-      ) : (
+      )}
+      {user && (
         <CommentForm
           postId={post.id}
           parent={null}

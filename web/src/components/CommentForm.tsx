@@ -42,7 +42,7 @@ export function CommentForm(props: Props) {
   }
 
   return (
-    <form onSubmit={submit} className="mb-3">
+    <form onSubmit={submit} className="mt-2 mb-3">
       <label className="form-label" htmlFor={id}>
         {props.label}
       </label>
