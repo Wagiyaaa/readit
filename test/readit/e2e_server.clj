@@ -20,10 +20,13 @@
                                    now() - (61 - n) * interval '1 hour'
                             from generate_series(1, 60) n"]))
 
-(defn start! [_]
+(defn clear-old-data! []
   (test-db/create-database! database)
   (test-db/delete-search-indexes!
-   (search/connect {:url test-db/elastic-url :alias search-alias}))
+   (search/connect {:url test-db/elastic-url :alias search-alias})))
+
+(defn start! [_]
+  (clear-old-data!)
   (let [config (-> (main/config)
                    (assoc-in [::main/pool :url] (test-db/url database))
                    (assoc-in [::main/elastic :alias] search-alias)

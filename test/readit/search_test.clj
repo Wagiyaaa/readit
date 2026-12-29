@@ -186,7 +186,7 @@
   (let [session (cookie (sign-up "ana"))
         older (:id (:body (create-post session "Bread older")))]
     (create-post session "Bread newer")
-    ;; 10 points, one more than the smallest score that changes anything
+    ;; With 1 point each, one more vote is enough to change the order
     (db/query (test-db/connection) {:update :posts :set {:score 1}})
     (rebuild!)
     (empty-outbox!)
@@ -700,4 +700,11 @@
     (rebuild!)
     (test-db/empty-tables #())
     (is (empty? (indexes)))
-    (is (= 503 (:status (find-page "bread"))))))
+    (is (= 503 (:status (find-page "bread")))))
+  (testing "also for browser tests"
+    ;; Only pretends to delete, because browser tests may be running now
+    (let [deleted (atom [])]
+      (with-redefs [test-db/create-database! #(swap! deleted conj %)
+                    test-db/delete-search-indexes! #(swap! deleted conj (:alias %))]
+        (e2e-server/clear-old-data!))
+      (is (= [e2e-server/database e2e-server/search-alias] @deleted)))))
