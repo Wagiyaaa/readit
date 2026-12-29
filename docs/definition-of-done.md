@@ -41,7 +41,7 @@ themselves.
 1. **Every item has a test,** named in the checklist. At the full level, the test was
    seen failing before the change, or when the code it protects was deliberately broken.
    At the light level this isn't needed, but the PR says which tests were not seen
-   failing.
+   failing. The owner can approve an exception, which is written in the checklist.
 2. **`bin/check` prints `ALL CHECKS PASSED`** on the final commit, with nothing
    uncommitted, and CI passes on that same commit.
 3. **An independent reviewer found no serious bugs in that commit.** They get the
@@ -61,8 +61,8 @@ A report uses one of three words, followed by the evidence:
 - **DONE,** with all of these. If one is missing, the word is NOT DONE:
   - the commit
   - the last lines of `bin/check` on it, and the link to its CI run
-  - for each checklist item, its test, and how it was seen failing (at the light
-    level, or that it wasn't)
+  - for each checklist item, its test, and how it was seen failing or, at the light
+    level only, that it wasn't
   - the reviewer's verdict, the commit they reviewed, and what changed since
   - what is untested or uncertain, or "nothing known"
 - **NOT DONE:** what is missing or failing, with the output.
