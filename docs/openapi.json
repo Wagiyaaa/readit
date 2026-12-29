@@ -75,12 +75,15 @@
             "type" : "string",
             "enum" : [ "up", "down", "none" ]
           },
+          "comment-count" : {
+            "type" : "integer"
+          },
           "created-at" : {
             "description" : "UTC time, e.g. 2026-12-29T03:00:00Z",
             "type" : "string"
           }
         },
-        "required" : [ "id", "title", "body", "community", "author", "score", "my-vote", "created-at" ]
+        "required" : [ "id", "title", "body", "community", "author", "score", "my-vote", "comment-count", "created-at" ]
       },
       "readit.api.schemas.Communities" : {
         "type" : "object",
@@ -117,6 +120,59 @@
         },
         "required" : [ "score", "my-vote" ]
       },
+      "readit.api.schemas.Comment" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "minimum" : 1
+          },
+          "parent-id" : {
+            "description" : "null at the top level",
+            "oneOf" : [ {
+              "type" : "integer",
+              "minimum" : 1
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "author" : {
+            "description" : "null if deleted, or if the name can't be loaded",
+            "oneOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "body" : {
+            "description" : "null if deleted",
+            "oneOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "deleted" : {
+            "type" : "boolean"
+          },
+          "score" : {
+            "type" : "integer"
+          },
+          "my-vote" : {
+            "type" : "string",
+            "enum" : [ "up", "down", "none" ]
+          },
+          "created-at" : {
+            "description" : "UTC time, e.g. 2026-12-29T03:00:00Z",
+            "type" : "string"
+          },
+          "hidden-replies" : {
+            "description" : "Replies below it that aren't in this answer and aren't below another comment in it",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "id", "parent-id", "author", "body", "deleted", "score", "my-vote", "created-at", "hidden-replies" ]
+      },
       "readit.api.schemas.Credentials" : {
         "type" : "object",
         "properties" : {
@@ -143,6 +199,23 @@
           }
         },
         "required" : [ "id", "username" ]
+      },
+      "readit.api.schemas.CommentPage" : {
+        "type" : "object",
+        "properties" : {
+          "comments" : {
+            "description" : "Each comment directly before its replies",
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/readit.api.schemas.Comment"
+            }
+          },
+          "hidden" : {
+            "description" : "Comments left after these that aren't below one of them",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "comments", "hidden" ]
       },
       "readit.api.schemas.FeedPage" : {
         "type" : "object",
@@ -200,12 +273,34 @@
         },
         "required" : [ "posts", "next-page" ]
       },
+      "readit.api.schemas.NewComment" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "allOf" : [ {
+              "type" : "string",
+              "minLength" : 1,
+              "maxLength" : 10000
+            }, {
+              "description" : "Must not be blank",
+              "type" : "string",
+              "pattern" : "\\S"
+            } ]
+          },
+          "parent-id" : {
+            "description" : "The comment this one answers",
+            "type" : "integer",
+            "minimum" : 1
+          }
+        },
+        "required" : [ "body" ]
+      },
       "readit.api.schemas.ApiError" : {
         "type" : "object",
         "properties" : {
           "code" : {
             "type" : "string",
-            "enum" : [ "invalid", "not-logged-in", "wrong-credentials", "username-taken", "not-found", "search-unavailable", "server-error" ]
+            "enum" : [ "invalid", "not-logged-in", "wrong-credentials", "username-taken", "not-allowed", "not-found", "search-unavailable", "server-error" ]
           },
           "message" : {
             "type" : "string"
@@ -520,6 +615,273 @@
           "session" : [ ]
         } ],
         "operationId" : "vote"
+      }
+    },
+    "/api/posts/{id}/comments" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "best", "top", "new" ]
+          },
+          "description" : "Defaults to best"
+        }, {
+          "in" : "query",
+          "name" : "parent",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "minimum" : 1
+          },
+          "description" : "Only the replies below this comment"
+        }, {
+          "in" : "query",
+          "name" : "skip",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "minimum" : 0
+          },
+          "description" : "How many of the first direct replies to leave out"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "The comments, in the order to show them",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.CommentPage"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "No such post, or no such parent on it",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Invalid sort, parent or skip",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Up to 200 of a post's comments",
+        "operationId" : "listComments"
+      },
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "minimum" : 1
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/readit.api.schemas.NewComment"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "The new comment",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.Comment"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not logged in",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "No such post",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Invalid text, or a parent that can't be answered",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Write a comment or a reply",
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "operationId" : "createComment"
+      }
+    },
+    "/api/comments/{id}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Deleted"
+          },
+          "401" : {
+            "description" : "Not logged in",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Someone else's comment",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "No such comment",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Delete your own comment",
+        "description" : "Erases the text. Deleting it again changes nothing.",
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "operationId" : "deleteComment"
+      }
+    },
+    "/api/comments/{id}/vote" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "minimum" : 1
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/readit.api.schemas.NewVote"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "The new score",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.VoteResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not logged in",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "No such comment, or it is deleted",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Invalid direction",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Set your vote on a comment",
+        "description" : "Sending the same vote again changes nothing.",
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "operationId" : "voteOnComment"
       }
     },
     "/api/communities" : {

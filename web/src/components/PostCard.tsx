@@ -1,7 +1,11 @@
 import { Link } from "react-router";
 import type { Post } from "../api";
+import { commentCount } from "../commentCounts";
 import { timeAgo } from "../timeAgo";
 import { VoteButtons } from "./VoteButtons";
+
+export const countComments = (count: number) =>
+  `${count} ${count === 1 ? "comment" : "comments"}`;
 
 export function PostCard({ post, full = false }: { post: Post; full?: boolean }) {
   return (
@@ -27,7 +31,14 @@ export function PostCard({ post, full = false }: { post: Post; full?: boolean })
       {post.body && (
         <p className={full ? "post-body" : "post-body post-preview"}>{post.body}</p>
       )}
-      <VoteButtons post={post} />
+      <div className="post-actions">
+        <VoteButtons kind="post" item={post} />
+        {!full && (
+          <Link to={`/posts/${post.id}#comments`} className="small">
+            {countComments(commentCount(post))}
+          </Link>
+        )}
+      </div>
     </article>
   );
 }

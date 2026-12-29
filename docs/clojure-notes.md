@@ -73,18 +73,50 @@ something extra. `needs-login` answers 401 itself, or passes the request on:
 The app needs the database, and the server needs the app. `config` describes this
 as data, and Integrant starts the parts in that order and stops them in reverse.
 
-## Trying again with `loop` and `recur` (`src/readit/search/worker.clj`)
+## A set that stays in order (`src/readit/threads/picking.clj`)
 
-`loop` gives names their first values. `recur` goes back to the `loop` with new
-ones. The search worker is a loop that ends when `stop` has a value:
+`sorted-set-by` makes a set that keeps itself sorted, using a function that
+compares two items. We add comments while taking the best one out, and never have to
+sort again:
 
 ```clojure
-(loop [failures 0]
-  (when-not (realized? stop)
-    (if (work!)
-      (recur 0)
-      (recur (inc failures)))))
+(def waiting (sorted-set-by #(compare (first %1) (first %2)) [3 "c"] [1 "a"]))
+(first waiting)             ;=> [1 "a"]
+(first (conj waiting [0 "z"])) ;=> [0 "z"]
 ```
+
+Vectors of the same length compare item by item, so `[-5 2]` comes before `[-5 7]`.
+That is how ties are broken in `ranking.clj`. The set drops items that compare as
+equal, so every rank ends with the comment's id.
+
+## `loop` and `recur` (`src/readit/threads/picking.clj`)
+
+`loop` gives names to starting values, and `recur` goes round again with new ones.
+Nothing is changed in place:
+
+```clojure
+(loop [n 3, seen []]
+  (if (zero? n)
+    seen
+    (recur (dec n) (conj seen n)))) ;=> [3 2 1]
+```
+
+Unlike a function that calls itself, it can go round any number of times without
+running out of memory for unfinished calls. Threads can be thousands of levels deep.
+
+## Property-based tests (`test/readit/threads/picking_test.clj`)
+
+An ordinary test checks one example. A property-based test describes what must
+always be true, and the test.check library makes up hundreds of examples:
+
+```clojure
+(defspec sorting-keeps-every-item 100          ; 100 examples
+  (prop/for-all [numbers (gen/vector gen/small-integer)] ; made-up input
+    (= (count numbers) (count (sort numbers)))))         ; must be true
+```
+
+If one fails, it looks for a smaller example that fails too, and prints it as
+`:smallest`. It also prints a `:seed`, which repeats the same run.
 
 ## A promise is a value that comes later (`src/readit/search/worker.clj`)
 

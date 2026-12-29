@@ -1,22 +1,13 @@
 (ns readit.feed
   "Posts ready to show, with names and the reader's own votes."
-  (:require [clojure.tools.logging :as log]
-            [readit.communities :as communities]
+  (:require [readit.communities :as communities]
             [readit.content :as content]
+            [readit.extras :refer [load-extras]]
             [readit.feed.cursor :as cursor]
             [readit.identity :as identity]
             [readit.voting :as voting]))
 
 (def page-size 25)
-
-(defn- load-extras
-  "Posts are still worth showing without these. See decision 0008."
-  [what load]
-  (try
-    (load)
-    (catch Exception e
-      (log/error e "Showing posts without" what)
-      {})))
 
 (defn- add-extras [db reader-id posts]
   (let [authors (load-extras "author names"
@@ -26,7 +17,7 @@
         votes (load-extras "the reader's votes"
                            #(voting/votes-by db reader-id (map :id posts)))]
     (for [post posts]
-      (-> (select-keys post [:id :title :body :score])
+      (-> (select-keys post [:id :title :body :score :comment-count])
           (assoc :author (get authors (:author-id post))
                  :community (get communities (:community-id post))
                  :my-vote (get votes (:id post) "none")

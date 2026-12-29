@@ -4,11 +4,10 @@ Design: [0011](../decisions/0011-search.md). Rules:
 [definition of done](../definition-of-done.md).
 
 Tests 1 to 24 are in `test/readit/search_test.clj`, and 25 to 32 in
-`web/tests/search.spec.ts`. Each was seen failing when the code it protects was
-deliberately broken, except these, which still need that check:
-- 27: search being unavailable
-- 28
-- 29: returning to the results after login, and both tests about logging out
+`web/tests/search.spec.ts`.
+
+Level: full, with one exception the owner approved on 2026-12-29: tests not yet seen
+failing by then may stay that way. The PR lists them.
 
 ## API
 `GET /api/search?q=sourdough&page=2` answers `{"posts": [...], "next-page": 3}`, with

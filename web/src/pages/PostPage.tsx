@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { type ApiError, api, type Post, send } from "../api";
+import { noteCommentCount } from "../commentCounts";
+import { Comments } from "../components/Comments";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { PostCard } from "../components/PostCard";
 import { currentReader } from "../reader";
@@ -22,6 +24,14 @@ function PostById({ id }: { id: number }) {
     });
   }, [id]);
 
+  // So the feed shows the new number after going back
+  useEffect(() => {
+    if (post) noteCommentCount(post);
+  }, [post]);
+
+  const countOneMore = () =>
+    setPost((post) => post && { ...post, "comment-count": post["comment-count"] + 1 });
+
   if (error?.code === "not-found") return <NotFoundPage />;
   if (error) return <ErrorMessage error={error} />;
   if (!post) return <p className="feed-end">Loading post…</p>;
@@ -29,6 +39,7 @@ function PostById({ id }: { id: number }) {
     <>
       <title>{`${post.title} · Readit`}</title>
       <PostCard post={post} full />
+      <Comments post={post} onWritten={countOneMore} />
     </>
   );
 }

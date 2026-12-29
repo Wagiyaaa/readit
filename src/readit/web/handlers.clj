@@ -1,10 +1,12 @@
 (ns readit.web.handlers
   "One function per API endpoint: read the request, call a module, respond."
-  (:require [readit.communities :as communities]
+  (:require [readit.comments :as comments]
+            [readit.communities :as communities]
             [readit.content :as content]
             [readit.feed :as feed]
             [readit.identity :as identity]
             [readit.search :as search]
+            [readit.threads :as threads]
             [readit.voting :as voting]
             [readit.web.responses :as responses]
             [readit.web.session :as session]))
@@ -57,6 +59,38 @@
       (responses/ok {:score score :my-vote direction})
       responses/not-found)))
 
+(defn list-comments [{:keys [db]}]
+  (fn [{:keys [user] {{:keys [id]} :path :keys [query]} :parameters}]
+    (if-let [page (threads/page db (:id user) id (merge {:sort "best" :skip 0} query))]
+      (responses/ok page)
+      responses/not-found)))
+
+(defn create-comment [{:keys [db]}]
+  (fn [{:keys [user] {{:keys [id]} :path :keys [body]} :parameters}]
+    (if (content/get-post db id)
+      (if-let [comment (comments/create! db {:post-id id
+                                             :author-id (:id user)
+                                             :parent-id (:parent-id body)
+                                             :body (:body body)})]
+        (responses/created (threads/show-comment db (:id user) comment))
+        (responses/invalid {"parent-id" ["You can't reply to this comment any more."]}))
+      responses/not-found)))
+
+(defn delete-comment [{:keys [db]}]
+  (fn [{:keys [user] {{:keys [id]} :path} :parameters}]
+    (case (comments/delete! db id (:id user))
+      :deleted {:status 204}
+      :not-allowed responses/not-allowed
+      :not-found responses/not-found)))
+
+(defn vote-on-comment [{:keys [db]}]
+  (fn [{:keys [user] {{:keys [id]} :path {:keys [direction]} :body} :parameters}]
+    (if-let [score (voting/vote-on-comment! db {:user-id (:id user)
+                                                :comment-id id
+                                                :direction direction})]
+      (responses/ok {:score score :my-vote direction})
+      responses/not-found)))
+
 (defn list-communities [{:keys [db]}]
   (fn [_]
     (responses/ok {:communities (communities/all-names db)})))
@@ -83,6 +117,10 @@
    :create-post (session/needs-login (create-post context))
    :get-post (get-post context)
    :vote (session/needs-login (vote context))
+   :list-comments (list-comments context)
+   :create-comment (session/needs-login (create-comment context))
+   :delete-comment (session/needs-login (delete-comment context))
+   :vote-on-comment (session/needs-login (vote-on-comment context))
    :list-communities (list-communities context)
    :get-feed (get-feed context)
    :search (search-posts context)})

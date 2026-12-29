@@ -4,7 +4,8 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]))
 
-(def modules #{"identity" "communities" "content" "voting" "feed" "outbox" "search"})
+(def modules #{"identity" "communities" "content" "comments" "voting" "feed" "threads"
+               "outbox" "search"})
 
 (defn private-module
   "The module that `namespace` is a private part of, or nil. For example,
@@ -44,8 +45,8 @@
          (->> (.listFiles (io/file "src/readit"))
               (filter #(.isFile %))
               (map #(str/replace (.getName %) ".clj" ""))
-              ;; These start the app and connect it to Postgres
-              (remove #{"main" "db"})
+              ;; Shared code that is not a module
+              (remove #{"main" "db" "extras"})
               set))))
 
 (def test-helpers

@@ -5,6 +5,7 @@
             [clojure.string :as str]
             [clojure.tools.logging :as log]
             [integrant.core :as ig]
+            [readit.comments :as comments]
             [readit.db :as db]
             [readit.search :as search]
             [readit.voting :as voting]
@@ -67,11 +68,20 @@
 (defmethod ig/halt-key! ::server [_ server]
   (.stop server))
 
-(defn recount-scores!
-  "Corrects scores that don't match the votes."
-  []
-  (let [system (ig/init (config) [::pool])]
-    (println "Corrected" (voting/recount! (db/with-options (::pool system))) "scores")
+(defn recount!
+  "Corrects the totals we store. Each step is a transaction of its own, so it never
+  holds up votes and comments at the same time. Returns how many were wrong."
+  [db]
+  {:post-scores (voting/recount! db)
+   :comment-scores (voting/recount-comments! db)
+   :comment-counts (comments/recount! db)})
+
+(defn recount-scores! []
+  (let [system (ig/init (config) [::pool])
+        {:keys [post-scores comment-scores comment-counts]}
+        (recount! (db/with-options (::pool system)))]
+    (println "Corrected" post-scores "post scores," comment-scores "comment scores and"
+             comment-counts "comment counts")
     (ig/halt! system)))
 
 (defn rebuild-search!
