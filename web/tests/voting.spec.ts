@@ -15,6 +15,10 @@ const up = (page: Page) => page.getByRole("button", { name: "Upvote" });
 const down = (page: Page) => page.getByRole("button", { name: "Downvote" });
 const score = (page: Page) => page.locator(".score");
 
+/** The post in the feed. Its own page has no list, so this can't match there. */
+const inFeed = (page: Page, title: string) =>
+  page.locator(".posts > li").filter({ hasText: title });
+
 async function openNewPost(page: Page) {
   const username = await signUp(page);
   const title = `Vote on me, ${username}`;
@@ -52,7 +56,7 @@ test("a vote shows at once, and is still there after a reload", async ({ page })
   const held = await holdVotes(page);
   await up(page).click();
   await expectVote(page, "1 point", "up"); // the server hasn't answered yet
-  expect(held.sent).toEqual(["up"]);
+  await expect.poll(() => held.sent).toEqual(["up"]);
   const saved = page.waitForResponse("**/api/posts/*/vote");
   held.release();
   await saved;
@@ -92,13 +96,14 @@ test("quick clicks end on the last choice", async ({ page }) => {
   await up(page).click();
   await down(page).click();
   await expectVote(page, "-1 point", "down");
-  expect(held.sent).toEqual(["up"]); // one at a time
+  await expect.poll(() => held.sent).toEqual(["up"]);
   held.release();
   await expect.poll(() => held.sent).toEqual(["up", "down"]);
   await expect(async () => {
     const post = await (await page.request.get(`/api/posts/${id}`)).json();
     expect([post.score, post["my-vote"]]).toEqual([-1, "down"]);
   }).toPass();
+  expect(held.sent).toEqual(["up", "down"]); // the clicks in between were never sent
   await expectVote(page, "-1 point", "down");
 });
 
@@ -135,9 +140,9 @@ test("the arrows work with a keyboard", async ({ page }) => {
 test("a vote on the post's page shows in the feed after going back", async ({ page }) => {
   const { title } = await openNewPost(page);
   await page.goto("/?sort=new");
-  const card = page.getByRole("article").filter({ hasText: title });
+  const card = inFeed(page, title);
   await card.getByRole("link", { name: title }).click();
-  await expect(page).toHaveURL(/\/posts\//);
+  await expectVote(page, "0 points", "none");
   await up(page).click();
   await expectVote(page, "1 point", "up");
   await page.goBack();
@@ -151,7 +156,7 @@ test("a vote on the post's page shows in the feed after going back", async ({ pa
 test("a vote in the feed survives opening the post and going back", async ({ page }) => {
   const { title } = await openNewPost(page);
   await page.goto("/?sort=new");
-  const card = page.getByRole("article").filter({ hasText: title });
+  const card = inFeed(page, title);
   const upvote = card.getByRole("button", { name: "Upvote" });
   const saved = page.waitForResponse("**/api/posts/*/vote");
   await upvote.click();
@@ -173,8 +178,42 @@ async function openVotedPost(page: Page) {
   const saved = page.waitForResponse("**/api/posts/*/vote");
   await up(page).click();
   await saved;
-  const card = page.getByRole("article").filter({ hasText: post.title });
+  const card = inFeed(page, post.title);
   return { ...post, upvote: card.getByRole("button", { name: "Upvote" }) };
+}
+
+/**
+ * Logging out opens the hot feed. This keeps the post out of it, because loading
+ * the post again would correct an old vote by accident.
+ */
+async function emptyHotFeed(page: Page) {
+  await page.route("**/api/feed?sort=hot", (route) =>
+    route.fulfill({ json: { posts: [], "next-cursor": null } }),
+  );
+}
+
+/** Holds the first answer from `url` until you call `release`. */
+async function holdFirstAnswer(page: Page, url: string) {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const held = { count: 0 };
+  await page.route(url, async (route) => {
+    const response = await route.fetch();
+    if (held.count++ === 0) await released;
+    await route.fulfill({ response });
+  });
+  return {
+    arrived: () => expect.poll(() => held.count).toBeGreaterThan(0),
+    /** Also gives the page time to use the answer, right or wrong. */
+    async release() {
+      const answer = page.waitForResponse(url);
+      release();
+      await (await answer).finished();
+      await page.waitForTimeout(300);
+    },
+  };
 }
 
 test("logging out on the feed clears the votes on screen", async ({ page }) => {
@@ -189,11 +228,7 @@ test("going back after logging out doesn't show the old votes", async ({ page })
   const { upvote } = await openVotedPost(page);
   await page.goto("/?sort=new");
   await expect(upvote).toHaveAttribute("aria-pressed", "true");
-  // Logging out opens the hot feed. Keep the post out of it, because loading it
-  // again would correct the old vote by accident.
-  await page.route("**/api/feed?sort=hot", (route) =>
-    route.fulfill({ json: { posts: [], "next-cursor": null } }),
-  );
+  await emptyHotFeed(page);
   await logOut(page);
   await expect(page.getByText("No posts yet.")).toBeVisible();
   await page.goBack();
@@ -203,23 +238,33 @@ test("going back after logging out doesn't show the old votes", async ({ page })
 
 test("a feed that arrives after logging out isn't remembered", async ({ page }) => {
   const { upvote } = await openVotedPost(page);
-  let release = () => {};
-  const released = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  let held = 0;
-  await page.route("**/api/feed?sort=new", async (route) => {
-    const response = await route.fetch();
-    if (held++ === 0) await released;
-    await route.fulfill({ response });
-  });
+  await emptyHotFeed(page);
+  const oldFeed = await holdFirstAnswer(page, "**/api/feed?sort=new");
   await page.goto("/?sort=new");
-  await expect.poll(() => held).toBe(1);
+  await oldFeed.arrived();
   await logOut(page);
-  const late = page.waitForResponse("**/api/feed?sort=new");
-  release();
-  await late;
+  await expect(page.getByText("No posts yet.")).toBeVisible();
+  await oldFeed.release();
   await page.goBack();
+  await expect(upvote).toHaveAttribute("aria-pressed", "false");
+});
+
+test("a post that arrives after logging out doesn't bring back its vote", async ({
+  page,
+}) => {
+  const { id, upvote } = await openVotedPost(page);
+  const oldPost = await holdFirstAnswer(page, `**/api/posts/${id}`);
+  await page.reload();
+  await oldPost.arrived();
+  // Logging out loads the post again. That answer would correct the old vote by
+  // accident, so it never arrives.
+  await page.route(`**/api/posts/${id}`, (route) => route.abort());
+  // The next feed must still be loading when the old post arrives
+  const nextFeed = await holdFirstAnswer(page, "**/api/feed?sort=hot");
+  await logOut(page);
+  await nextFeed.arrived();
+  await oldPost.release();
+  await nextFeed.release();
   await expect(upvote).toHaveAttribute("aria-pressed", "false");
 });
 
