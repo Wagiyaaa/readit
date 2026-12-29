@@ -6,6 +6,12 @@
 (def server-url
   (or (System/getenv "TEST_DATABASE_SERVER") "jdbc:postgresql://127.0.0.1:5433/"))
 
+(defn database-name
+  "Each copy of the repo sets its own TEST_SUFFIX, so that agents working side
+  by side don't share data. See bin/check."
+  [base]
+  (str base (System/getenv "TEST_SUFFIX")))
+
 (defn url [database]
   (str server-url database "?user=readit&password=readit"))
 
@@ -15,8 +21,8 @@
       (jdbc/execute-one! admin [(str "create database " database)]))))
 
 (def ^:private pool
-  (delay (create-database! "readit_test")
-         (doto (db/connect (url "readit_test")) db/migrate!)))
+  (delay (create-database! (database-name "readit_test"))
+         (doto (db/connect (url (database-name "readit_test"))) db/migrate!)))
 
 (defn connection []
   (db/with-options @pool))

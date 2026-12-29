@@ -26,6 +26,7 @@ It serves the page at http://localhost:5173 and updates it as you edit.
 ## Check it
 
 ```
+bin/check                      # everything below, in one go
 clojure -X:test                # backend tests; need Postgres
 clojure -M:lint
 clojure -M:fmt check

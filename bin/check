@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Runs every check. Exits 0 only if all of them pass.
+# Needs Postgres (docker compose up -d --wait postgres).
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+# Give each copy of the repo its own test databases and port
+name=$(basename "$PWD" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' '_')
+if [ "$name" != readit ]; then
+  export TEST_SUFFIX=${TEST_SUFFIX:-_$name}
+  export E2E_PORT=${E2E_PORT:-$((8100 + $(printf %s "$name" | cksum | cut -d' ' -f1) % 800))}
+fi
+export PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-0}
+
+logs=$(mktemp -d)
+trap 'rm -rf "$logs"' EXIT
+
+run() { # run <name> <command...>
+  local name=$1
+  shift
+  if "$@" >"$logs/$name.log" 2>&1; then
+    echo pass >"$logs/$name.result"
+  else
+    echo FAIL >"$logs/$name.result"
+    return 1
+  fi
+}
+
+api_types() {
+  npm --prefix web exec -- openapi-typescript docs/openapi.json -o "$logs/api-types.d.ts" &&
+    diff "$logs/api-types.d.ts" web/src/api-types.d.ts
+}
+
+browser_tests() {
+  cd web && npm run build && npx playwright install --only-shell chromium && npm run e2e
+}
+
+[ -d web/node_modules ] || run install npm --prefix web ci || { cat "$logs/install.log"; exit 1; }
+
+checks=(backend-tests lint format api-types web-check browser-tests)
+run backend-tests clojure -X:test &
+{ run lint clojure -M:lint; run format clojure -M:fmt check; } &
+{ run api-types api_types; run web-check npm --prefix web run check; run browser-tests browser_tests; } &
+wait
+
+failed=0
+for check in "${checks[@]}"; do
+  result=$(cat "$logs/$check.result" 2>/dev/null || echo "DID NOT RUN")
+  printf '%-14s %s\n' "$check" "$result"
+  if [ "$result" != pass ]; then
+    failed=1
+    echo "--- $check, last 40 lines"
+    tail -n 40 "$logs/$check.log" 2>/dev/null
+    echo "---"
+  fi
+done
+grep -hE '^Ran [0-9]+ tests' "$logs/backend-tests.log"
+grep -hE '^ +[0-9]+ (passed|failed|skipped|flaky)' "$logs/browser-tests.log"
+
+changes=$(git status --porcelain)
+echo "commit $(git rev-parse --short HEAD)${changes:+ plus uncommitted changes}"
+[ $failed = 0 ] && echo "ALL CHECKS PASSED" || echo "NOT DONE: some checks did not pass"
+exit $failed

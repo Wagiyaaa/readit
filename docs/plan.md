@@ -28,20 +28,25 @@
 For each feature:
 1. Claude brings the problem, two or three options, and what each one costs.
 2. You choose. The choice and its reasons go in `docs/decisions/`.
-3. Claude builds and tests it, then opens a PR with a short walkthrough of how data moves through the system.
-4. We try to break it, and see whether the design holds.
+3. Claude writes a checklist of what "done" means, then agents build and test it. See [definition of done](definition-of-done.md).
+4. A reviewer who wrote none of the code tries to break it.
+5. Claude opens a PR with a short walkthrough of how data moves through the system, and merges it once the definition of done is met.
+
+You decide on designs, on anything that can't be undone, on anything that costs money, and on how Readit looks.
 
 ## How the agents work
 - **Claude Code agent teams:** agents message each other and share a task list. The feature is experimental, so GitHub Issues and repo docs hold the lasting record.
 - **One lead plus three teammates:** backend/data, frontend, and platform/search/tests. A fresh reviewer who wrote none of the code checks each PR.
 - **Contract first:** the API spec and schema are agreed before parallel work. Each agent owns its folders, worktree, test database and index prefix; only the lead merges contract changes.
+- **Chat is for questions, files are for decisions.** An agreement between agents counts only once it is in the API contract or a decision record.
+- **At most two builders at a time,** because the laptop has little free memory. Each works in its own copy of the repo, with its own test databases and port.
 - **Cost:** teams use far more of your Claude allowance than one session. We go parallel only from phase 2, and drop to one agent if limits bite.
 
 ## Phases, each ending in something that runs
 0. **Clojure primer, alongside foundations:** short REPL exercises using Readit data: maps and vectors, pure functions, `map`/`filter`/`reduce`, threading macros, then atoms. You finished by writing the vote-score function and its tests.
    **Foundations:** repo in WSL2, Docker Compose, CI, decision records, API contract, quick proofs of Azurite uploads and a Capistrano JAR deploy.
 1. **One thin slice, one agent:** sign up → post → see it in a feed, tested and deployed. This sets the Clojure patterns everyone copies.
-2. **Parallel build:** comments, votes and karma; feed and post UI; search and uploads.
+2. **Voting first,** with one builder and one reviewer. Then a parallel build of comments and search. Then a redesign, before uploads and the inbox add more screens.
 3. **Parallel build:** inbox and email, moderation, flair and saved posts, dashboards.
 4. **Prove it:** seed about 1M votes, load test, analyze results with a Clojure data library, fix the slowest queries, stop Elasticsearch mid-use, roll back a release.
 5. **Later, if you want it:** a public URL.
@@ -63,4 +68,4 @@ For each feature:
 - To install in WSL2: a JDK, the Clojure CLI, Node, Ruby (for Capistrano only), Claude Code and the GitHub CLI. You sign in to GitHub yourself.
 
 ## Next step
-Phase 0 is done. Phase 1 starts with three design decisions: how the feed is ordered, how paging works, and how modules are kept apart.
+Phase 1 is done. Phase 2 starts with voting.

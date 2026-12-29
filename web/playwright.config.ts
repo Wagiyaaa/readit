@@ -1,11 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const address = `http://127.0.0.1:${process.env.E2E_PORT ?? 8090}`;
+
 export default defineConfig({
   testDir: "tests",
   forbidOnly: !!process.env.CI,
   fullyParallel: true,
   workers: 4,
-  use: { baseURL: "http://127.0.0.1:8090", trace: "retain-on-failure" },
+  use: { baseURL: address, trace: "retain-on-failure" },
   projects: [
     { name: "desktop", use: devices["Desktop Chrome"] },
     { name: "phone", use: devices["Pixel 7"], grep: /@phone/ },
@@ -13,7 +15,7 @@ export default defineConfig({
   webServer: {
     command: "clojure -X:e2e-server",
     cwd: "..",
-    url: "http://127.0.0.1:8090/api/feed",
+    url: `${address}/api/feed`,
     timeout: 90_000,
   },
 });

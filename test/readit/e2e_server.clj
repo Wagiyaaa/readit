@@ -5,7 +5,8 @@
             [readit.main :as main]
             [readit.test-db :as test-db]))
 
-(def database "readit_e2e")
+(def database (test-db/database-name "readit_e2e"))
+(def port (parse-long (or (System/getenv "E2E_PORT") "8090")))
 
 (defn- reset-data! [pool]
   (jdbc/execute-one! pool ["truncate users, sessions, posts restart identity"])
@@ -22,7 +23,7 @@
   (test-db/create-database! database)
   (let [config (-> (main/config)
                    (assoc-in [::main/pool :url] (test-db/url database))
-                   (assoc-in [::main/server :port] 8090))
+                   (assoc-in [::main/server :port] port))
         pool (::main/pool (ig/init config))]
     (reset-data! pool)
     @(promise)))
