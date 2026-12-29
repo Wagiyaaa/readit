@@ -82,7 +82,7 @@ test("logging in returns you to the page you wanted", async ({ page }) => {
   await expect(page.getByRole("alert")).toHaveText("Wrong username or password.");
   await fillAccountForm(page, username);
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page.getByRole("heading", { name: "Create a post" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create post" })).toBeVisible();
 });
 
 test("a login link can't send you to another site", async ({ page }) => {

@@ -1,10 +1,18 @@
 import { useState } from "react";
 import type { ApiError } from "../api";
 import { ErrorMessage } from "./ErrorMessage";
+import { CirclePlusIcon } from "./icons";
 
-type Props = { hidden: number; load: () => Promise<ApiError | undefined> };
+type Props = {
+  hidden: number;
+  /** "comment" at the top level, "reply" below that */
+  kind: "comment" | "reply";
+  load: () => Promise<ApiError | undefined>;
+};
 
-export function MoreReplies({ hidden, load }: Props) {
+const plurals = { comment: "comments", reply: "replies" };
+
+export function MoreReplies({ hidden, kind, load }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<ApiError>();
 
@@ -16,11 +24,12 @@ export function MoreReplies({ hidden, load }: Props) {
 
   if (hidden === 0) return null;
   return (
-    <div className="more-replies">
-      <ErrorMessage error={error} />
-      <button type="button" className="text-button" disabled={loading} onClick={loadMore}>
-        More replies ({hidden})
+    <li className="more-replies">
+      <button type="button" disabled={loading} onClick={loadMore}>
+        <CirclePlusIcon />
+        {hidden} more {hidden === 1 ? kind : plurals[kind]}
       </button>
-    </div>
+      <ErrorMessage error={error} />
+    </li>
   );
 }

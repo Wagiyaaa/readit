@@ -189,10 +189,12 @@
 }
 
 .post-full {
-  margin-top: 15px;
-  padding-block: 8px;
+  margin-top: 31px;
+  padding: 0;
+  border-radius: 0;
 
   h1 {
+    margin-top: -4px;
     font-size: 1.5rem;
     line-height: 1.875rem;
   }
@@ -206,14 +208,38 @@
     height: 32px;
     font-size: 1rem;
   }
+
+  @media (width < 576px) {
+    margin-top: 16px;
+    padding-inline: 16px;
+  }
 }
 
-.post-placeholder {
+.back-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--control);
+  color: var(--text-strong);
+
+  &:hover {
+    background: var(--control-hover);
+  }
+
+  // Beside the column, as soon as there is room
+  @media (width >= 1480px) {
+    margin-left: -40px;
+  }
+}
+
+.placeholder {
   display: grid;
   gap: 8px;
-  height: 185px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--divider);
   align-content: start;
   animation: 1.2s ease-in-out infinite alternate breathe;
 
@@ -221,6 +247,22 @@
     border-radius: 999px;
     background: var(--control);
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.5;
+  }
+}
+
+.post-placeholder {
+  height: 185px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--divider);
 
   .placeholder-picture {
     width: 24px;
@@ -249,16 +291,6 @@
     width: 220px;
     height: 32px;
     margin-top: 4px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-@keyframes breathe {
-  to {
-    opacity: 0.5;
   }
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { type ApiError, api, type Post, send } from "../api";
 import { noteCommentCount } from "../commentCounts";
@@ -14,7 +14,8 @@ function PostById({ id }: { id: number }) {
   const [post, setPost] = useState<Post>();
   const [error, setError] = useState<ApiError>();
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError(undefined);
     const startedAt = startLoading();
     const reader = currentReader();
     send(api.GET("/api/posts/{id}", { params: { path: { id } } })).then((answer) => {
@@ -25,6 +26,8 @@ function PostById({ id }: { id: number }) {
     });
   }, [id]);
 
+  useEffect(load, [load]);
+
   // So the feed shows the new number after going back
   useEffect(() => {
     if (post) noteCommentCount(post);
@@ -34,7 +37,16 @@ function PostById({ id }: { id: number }) {
     setPost((post) => post && { ...post, "comment-count": post["comment-count"] + 1 });
 
   if (error?.code === "not-found") return <NotFoundPage />;
-  if (error) return <ErrorMessage error={error} />;
+  if (error) {
+    return (
+      <div className="feed-end">
+        <ErrorMessage error={error} />
+        <button type="button" className="btn btn-primary" onClick={load}>
+          Try again
+        </button>
+      </div>
+    );
+  }
   if (!post) {
     return (
       <>

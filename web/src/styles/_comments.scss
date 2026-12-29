@@ -1,121 +1,370 @@
 .comments {
-  padding: 8px 16px;
-  // Keeps the heading clear of the bar at the top
+  // The lines of a thread run through the middle of the pictures
+  --picture: 32px;
+  --indent: 32px;
+  --line: calc(var(--picture) / 2 - 1px);
+
+  padding-block: 16px;
+  // Keeps the comment box clear of the bar at the top
   scroll-margin-top: $header-height;
   overflow-wrap: anywhere;
 
-  h2 {
-    margin: 8px 0 12px;
-    font-size: 1rem;
-    line-height: 1.5rem;
-  }
+  @media (width < 576px) {
+    --picture: 24px;
+    --indent: 20px;
 
-  .tabs {
-    height: 48px;
-    margin-bottom: 12px;
-    padding: 0;
+    padding-inline: 16px;
   }
 }
 
 .comment-box {
   display: block;
-  padding: 10px 16px;
+  min-height: 42px;
   border: 1px solid var(--outline);
-  border-radius: 999px;
-  color: var(--text-quiet);
+  border-radius: 21px;
+  color: var(--placeholder);
+  font-size: 1rem;
+  line-height: 1.5rem;
 
   &:hover {
     border-color: var(--text-quiet);
-    color: var(--text-quiet);
     text-decoration: none;
+  }
+
+  textarea {
+    display: block;
+    width: 100%;
+    height: 40px;
+    padding: 8px 16px;
+    border: 0;
+    background: none;
+    color: var(--text-strong);
+    resize: none;
+
+    &::placeholder {
+      color: var(--placeholder);
+      opacity: 1;
+    }
+
+    // The box around it shows the focus instead
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  &:has(textarea:focus-visible) {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+  }
+
+  &.open textarea {
+    height: auto;
+    min-height: 72px;
+    max-height: 50vh;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    // Grows with the text, in browsers that can
+    field-sizing: content;
   }
 }
 
-.comment-form {
-  margin-block: 8px 12px;
+a.comment-box {
+  padding: 8px 16px;
 
-  textarea {
-    margin-bottom: 8px;
+  &:hover {
+    color: var(--placeholder);
+  }
+}
+
+.comment-box-buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 0 8px 8px;
+}
+
+.comment-form .error-message {
+  margin: 8px 0 0;
+}
+
+.sort-comments {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  margin: 12px 0 20px;
+  color: var(--text-quiet);
+  font-size: 0.75rem;
+
+  .text-button {
+    anchor-name: --sort-button;
+  }
+}
+
+.sort-menu {
+  width: 160px;
+  // Below its button. Without anchors, the browser puts it in the middle of the window.
+  @supports (position-area: bottom) {
+    inset: auto;
+    position-anchor: --sort-button;
+    position-area: bottom span-right;
+  }
+
+  @supports not (position-area: bottom) {
+    margin: auto;
   }
 }
 
 .comment-list {
-  margin: 0;
+  margin: 0 0 0 var(--indent);
   padding: 0;
   list-style: none;
-}
 
-.comment {
-  margin-top: 12px;
-}
+  > li {
+    position: relative;
+  }
 
-.indented {
-  padding-left: 6px;
-  border-left: 1px solid var(--outline);
+  // From the line of the comment above, a curve to each reply
+  > li::before {
+    position: absolute;
+    top: 0;
+    left: calc(var(--line) - var(--indent));
+    width: calc(var(--indent) - var(--line));
+    height: 12px;
+    border: solid var(--thread-line);
+    border-width: 0 0 1px 1px;
+    border-bottom-left-radius: 12px;
+    content: "";
+  }
 
-  @media (width >= 768px) {
-    margin-left: 11px;
-    padding-left: 20px;
+  // And the line itself, down to the last reply
+  > li:not(:last-child)::after {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--line) - var(--indent));
+    width: 1px;
+    background: var(--thread-line);
+    content: "";
   }
 }
 
-.comment-meta {
-  color: var(--text-quiet);
-  font-size: 0.75rem;
+.top-level {
+  margin-left: 0;
 
-  strong {
-    color: var(--text-strong);
-    font-weight: 600;
+  > li::before,
+  > li:not(:last-child)::after {
+    content: none;
+  }
+
+  > li + li {
+    margin-top: 16px;
   }
 }
 
-.comment-toggle {
-  display: inline-grid;
+// So deep that replies stay below their comment. Its line leads straight to the first.
+@mixin no-indent {
+  margin-left: 0;
+
+  > li::before,
+  > li:not(:last-child)::after {
+    content: none;
+  }
+}
+
+.no-indent {
+  @include no-indent;
+}
+
+.no-indent-on-phone {
+  @media (width < 576px) {
+    @include no-indent;
+  }
+}
+
+.comment-own {
+  position: relative;
+  display: grid;
+  grid-template:
+    "picture meta" 32px
+    ". body" auto
+    "fold actions" 32px
+    ". extra" auto / var(--picture) minmax(0, 1fr);
+  column-gap: 8px;
+  padding-bottom: 4px;
+
+  .picture {
+    grid-area: picture;
+    width: var(--picture);
+    height: var(--picture);
+    font-size: 0.875rem;
+  }
+
+  &.with-replies:not(.folded)::before {
+    position: absolute;
+    top: var(--picture);
+    bottom: 0;
+    left: var(--line);
+    width: 1px;
+    background: var(--thread-line);
+    content: "";
+  }
+}
+
+.folded {
+  grid-template: "fold meta" 32px / var(--picture) minmax(0, 1fr);
+
+  .picture {
+    display: none;
+  }
+}
+
+// Sits on the line, level with the buttons
+.fold-comment {
+  position: relative;
+  display: grid;
+  grid-area: fold;
+  place-self: center;
   place-items: center;
   width: 24px;
   height: 24px;
-  margin-right: 8px;
   padding: 0;
-  border: 1px solid var(--outline);
+  border: 0;
   border-radius: 50%;
   background: none;
-  color: var(--text-menu);
-  vertical-align: middle;
+  color: var(--text-strong);
 
-  &:hover {
-    background: var(--control);
+  .folded & {
+    // As high as the name beside it
+    margin-bottom: 4px;
   }
+}
 
-  .icon {
-    width: 0.875rem;
-    height: 0.875rem;
+.fold-comment .icon,
+.more-replies .icon {
+  width: 20px;
+  height: 20px;
+  // A little space between the circle and the line
+  border: 2px solid var(--page);
+  border-radius: 50%;
+  background: var(--page);
+  color: var(--text-strong);
+  stroke-width: 1.9;
+}
+
+.comment-meta {
+  grid-area: meta;
+  align-self: center;
+  padding-bottom: 4px;
+  color: var(--text-quiet);
+  font-size: 0.75rem;
+  line-height: 1rem;
+
+  strong {
+    color: var(--text-strong);
+    font-weight: 700;
   }
+}
+
+.comment-content:not([hidden]) {
+  // Its parts have their own places in the grid
+  display: contents;
 }
 
 .comment-body {
-  margin: 6px 0;
+  grid-area: body;
+  margin: 4px 0;
   white-space: pre-wrap;
 }
 
-.comment-actions {
+.comment-actions,
+.comment-gone {
   display: flex;
-  flex-wrap: wrap;
+  grid-area: actions;
   align-items: center;
-  gap: 0 4px;
+  margin: 0;
+  color: var(--text-quiet);
+}
+
+.comment-actions {
   margin-left: -8px;
 
-  // Quieter than under a post, unless you voted
-  .voted-none {
+  .votes {
     background: none;
-    color: var(--text-quiet);
+    color: inherit;
   }
 
-  .problem {
-    flex-basis: 100%;
-    padding-left: 8px;
+  .vote:hover {
+    background: var(--control);
+  }
+
+  .voted-up .score,
+  .vote-up[aria-pressed="true"] {
+    color: var(--voted-up);
+  }
+
+  .voted-down .score,
+  .vote-down[aria-pressed="true"] {
+    color: var(--voted-down);
+  }
+}
+
+.comment-extra {
+  grid-area: extra;
+
+  > * {
+    margin: 4px 0 8px;
   }
 }
 
 .more-replies {
-  margin: 8px 0 0 -8px;
+  padding-bottom: 8px;
+
+  button {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    height: 24px;
+    margin-left: calc((var(--picture) - 20px) / 2);
+    padding: 0 8px 0 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--heading-quiet);
+    font-size: 0.75rem;
+
+    &:hover {
+      color: var(--text-strong);
+      text-decoration: underline;
+    }
+  }
+
+  .error-message {
+    margin: 8px 0;
+  }
+}
+
+.comment-placeholder {
+  grid-template-columns: 32px 1fr;
+  height: 112px;
+
+  .placeholder-picture {
+    height: 32px;
+  }
+
+  .placeholder-meta {
+    align-self: center;
+    width: 140px;
+    height: 12px;
+  }
+
+  .placeholder-text {
+    grid-column: 2;
+    height: 40px;
+    border-radius: 8px;
+  }
+}
+
+.comments-end {
+  color: var(--text-quiet);
+  text-align: center;
 }

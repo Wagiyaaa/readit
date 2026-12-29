@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { api, send, type User } from "./api";
+import { rememberLoggedIn } from "./lastVisit";
 import { changeReader } from "./reader";
 import { forgetFeeds } from "./useFeed";
 import { forgetSearches } from "./useSearch";
@@ -37,6 +38,10 @@ export function UserProvider({ children }: { children: ReactNode }) {
       setUserState((current) => (current === undefined ? (data ?? null) : current)),
     );
   }, []);
+
+  useEffect(() => {
+    if (user !== undefined) rememberLoggedIn(user !== null);
+  }, [user]);
 
   return <UserContext value={{ user, setUser }}>{children}</UserContext>;
 }

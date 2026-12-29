@@ -1,5 +1,13 @@
 import type { Page } from "@playwright/test";
-import { expect, expectNoSidewaysScroll, scrollToEnd, test, titles } from "./helpers";
+import {
+  box,
+  expect,
+  expectNoSidewaysScroll,
+  moreReplies,
+  scrollToEnd,
+  test,
+  titles,
+} from "./helpers";
 
 // See docs/checklists/test-data.md, item 12. These run on a site filled by
 // add-test-data, on a computer and on a phone. They share it, so they change nothing.
@@ -41,7 +49,7 @@ test("the long thread can be opened to its last reply", async ({ page }) => {
   const comments = page.locator("li.comment");
   await expect(comments).toHaveCount(200);
 
-  const more = page.getByRole("button", { name: /^More replies/ });
+  const more = moreReplies(page);
   for (let shown = 200; shown < 600; shown = await comments.count()) {
     await more.first().click();
     // Before the next click, because the answer can take this button away
@@ -50,15 +58,19 @@ test("the long thread can be opened to its last reply", async ({ page }) => {
   await expect(comments).toHaveCount(600);
   await expect(more).toHaveCount(0);
   // The end of a story that goes 26 levels down
-  await expect(page.getByText("The end. The goose lived for")).toBeVisible();
+  const end = page.getByText("The end. The goose lived for");
+  await expect(end).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect((await box(end)).width).toBeGreaterThan(150);
   await expectNoSidewaysScroll(page);
 });
 
 test("a misspelled search finds a post", async ({ page }) => {
   await page.goto("/");
-  const box = page.getByRole("searchbox", { name: "Search posts" });
-  await box.fill("coissants buter");
-  await box.press("Enter");
+  const words = page.getByRole("searchbox", { name: "Search posts" });
+  await words.fill("coissants buter");
+  await words.press("Enter");
   await expect(
     titles(page)
       .filter({ hasText: /croissants/i })

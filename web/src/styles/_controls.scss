@@ -77,24 +77,9 @@
   }
 }
 
+// The grey, round controls under a post. Under a comment they have no background.
+.pill,
 .text-button {
-  padding: 0.375rem 0.5rem;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--text-quiet);
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.25rem;
-
-  &:hover {
-    background: var(--control);
-    color: var(--text-strong);
-  }
-}
-
-// The grey, round controls under a post
-.pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -121,6 +106,40 @@
   }
 }
 
+.pill-action {
+  background: var(--action);
+  color: var(--on-action);
+
+  &:hover {
+    background: var(--action-hover);
+    color: var(--on-action);
+  }
+}
+
+.text-button {
+  background: none;
+  color: var(--text-quiet);
+
+  &:hover {
+    background: var(--control);
+  }
+}
+
+// A small menu that opens over the page
+.floating-menu {
+  margin: 0;
+  padding: 8px 0;
+  border: 1px solid var(--outline);
+  border-radius: 16px;
+  background: var(--page);
+  color: var(--text-menu);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 40%);
+
+  .menu-item {
+    border-radius: 0;
+  }
+}
+
 .picture {
   display: grid;
   flex: none;
@@ -128,6 +147,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
+  background: var(--control);
   color: var(--on-action);
   font-size: 1rem;
   font-weight: 600;
@@ -163,10 +183,6 @@
   font-size: 0.75rem;
 }
 
-.quiet {
-  color: var(--text-quiet);
-}
-
 .error-message {
   margin-bottom: 1rem;
   padding: 0.75rem 1rem;
@@ -190,7 +206,41 @@
   font-weight: 600;
   white-space: nowrap;
 
-  &:empty {
+  &:not(:has(:not(:empty))) {
     display: none;
+  }
+
+  // Only when the link couldn't be copied
+  &:has(input) {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    border-radius: 20px;
+
+    @media (width < 576px) {
+      flex-wrap: wrap;
+    }
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    width: 280px;
+    padding: 4px 8px;
+    border: 1px solid currentcolor;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+  }
+
+  button {
+    padding: 4px 8px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
   }
 }

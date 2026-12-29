@@ -1,11 +1,16 @@
 import type { Locator, Page } from "@playwright/test";
 import {
+  box,
   createPostThroughApi,
   expect,
+  expectBackground,
+  expectBox,
   expectNoSidewaysScroll,
+  faintTexts,
   header,
   holdFirstAnswer,
   signUp,
+  tabUntil,
   test,
   titles,
 } from "./helpers";
@@ -39,27 +44,6 @@ async function showPosts(page: Page, changes: Record<string, unknown>[]) {
     }),
   );
 }
-
-async function box(part: Locator) {
-  const found = await part.boundingBox();
-  if (!found) throw new Error("It isn't on the page");
-  return found;
-}
-
-/** Up to 2 px away from what we want counts as the same. */
-async function expectBox(
-  part: Locator,
-  wanted: { x?: number; y?: number; width?: number; height?: number },
-) {
-  const found = await box(part);
-  for (const [name, size] of Object.entries(wanted)) {
-    const difference = Math.abs(found[name as keyof typeof found] - size);
-    expect(difference, `${name} of ${part}`).toBeLessThanOrEqual(2);
-  }
-}
-
-const expectBackground = (part: Locator, color: string) =>
-  expect(part).toHaveCSS("background-color", color);
 
 test("the sizes and dark colours are Reddit's, logged in", async ({ page }) => {
   await page.setViewportSize(wide);
@@ -211,14 +195,52 @@ test("Share copies the address of the post, and says so", async ({ page, context
   await expect(post.getByRole("status")).toBeHidden();
 });
 
-test("Share says when it couldn't copy", async ({ page }) => {
+test("the message about Share stays for its full time after each press", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.clock.install();
+  await page.goto("/");
+  const share = posts(page).getByRole("button", { name: "Share" });
+  const message = page.getByText(/^(Link copied|Couldn't copy the link)$/);
+  await share.first().click();
+  await expect(message).toHaveCount(1);
+  await page.clock.runFor(3200);
+  await share.first().click();
+  await page.clock.runFor(3200);
+  await expect(message).toBeVisible();
+
+  // Only the latest shows
+  await share.nth(1).click();
+  await expect(posts(page).nth(1).getByRole("status")).toHaveText("Link copied");
+  await expect(message).toHaveCount(1);
+  await page.clock.runFor(4100);
+  await expect(message).toHaveCount(0);
+});
+
+test("if Share can't copy, it shows the address", async ({ page }) => {
   await page.addInitScript(() => {
     navigator.clipboard.writeText = () => Promise.reject(new Error("Not allowed"));
   });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.clock.install();
   await page.goto("/");
   const post = posts(page).first();
-  await post.getByRole("button", { name: "Share" }).click();
+  const link = await post.getByRole("heading").getByRole("link").getAttribute("href");
+  const share = post.getByRole("button", { name: "Share" });
+  await share.click();
   await expect(post.getByRole("status")).toHaveText("Couldn't copy the link");
+  await page.clock.runFor(10_000); // time to copy it by hand
+  const address = post.getByLabel("Link to the post");
+  await expect(address).toHaveValue(new URL(link ?? "", page.url()).href);
+  await expect(address).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Tab");
+  await expect(address).toBeFocused();
+  expect(await page.evaluate(() => getSelection()?.toString())).toContain(link);
+  await post.getByRole("button", { name: "Close" }).click();
+  await expect(address).toBeHidden();
+  await expect(share).toBeFocused();
 });
 
 test("titles, texts and numbers of any size fit", async ({ page }) => {
@@ -274,17 +296,26 @@ test("the page stays still while posts load", async ({ page }) => {
   expect(await box(page.getByLabel("Sort posts"))).toEqual(tabs);
 });
 
-test("nothing moves into place when we learn who is reading", async ({ page }) => {
-  await signUp(page);
+test("the feed shows, and stays still, before we know who is reading", async ({
+  page,
+}) => {
   await page.setViewportSize(wide);
-  const me = await holdFirstAnswer(page, "**/api/me");
-  await page.goto("/");
-  await me.arrived();
-  await expect(page.getByRole("main")).toBeHidden();
-  await expect(page.locator("article").first()).toBeAttached();
-  await me.release();
-  await expect(titles(page).first()).toBeVisible();
-  await expect(sideMenu(page)).toBeVisible();
+  async function visitWithSlowAnswer(left: Locator) {
+    const me = await holdFirstAnswer(page, "**/api/me");
+    await page.goto("/");
+    await me.arrived();
+    await expect(titles(page).first()).toBeVisible();
+    await expect(left).toBeVisible();
+    const before = await box(page.getByRole("main"));
+    await me.release();
+    await expect(header(page)).toContainText(/Create|Log In/);
+    expect(await box(page.getByRole("main"))).toEqual(before);
+    await page.unroute("**/api/me");
+  }
+  await showPosts(page, [{}]);
+  await visitWithSlowAnswer(signUpPanel(page));
+  await signUp(page);
+  await visitWithSlowAnswer(sideMenu(page));
 });
 
 test("an empty feed says so", async ({ page }) => {
@@ -302,31 +333,6 @@ test("placeholders stand still for people who want less movement", async ({ page
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(placeholder).toHaveCSS("animation-name", "none");
 });
-
-/** Presses Tab until `last` has focus, and lists what had it before. */
-async function tabUntil(page: Page, last: Locator) {
-  const names: string[] = [];
-  await expect(last).toBeVisible();
-  for (let n = 0; n < 30; n++) {
-    await page.keyboard.press("Tab");
-    const focused = page.locator(":focus");
-    await expect(focused).toHaveAccessibleName(/\w/);
-    expect(
-      await focused.evaluate((element) => {
-        const style = getComputedStyle(element);
-        return `${style.outlineStyle} ${style.outlineWidth}`;
-      }),
-    ).toBe("solid 2px");
-    names.push(
-      await focused.evaluate(
-        (element) => element.getAttribute("aria-label") ?? element.textContent ?? "",
-      ),
-    );
-    if (await last.evaluate((element) => element === document.activeElement))
-      return names;
-  }
-  throw new Error(`Tab didn't get there. It went to: ${names}`);
-}
 
 test("everything can be reached with the keyboard", async ({ page }) => {
   await signUp(page);
@@ -360,53 +366,6 @@ test("everything can be reached with the keyboard", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Account menu" })).toBeFocused();
 });
-
-/** Texts with a contrast below 4.5 to 1. Works for plain backgrounds, as ours are. */
-const faintTexts = (page: Page) =>
-  page.evaluate(() => {
-    const canvas = document.createElement("canvas").getContext("2d");
-    if (!canvas) throw new Error("No canvas");
-    const parse = (color: string) => {
-      canvas.clearRect(0, 0, 1, 1);
-      canvas.fillStyle = color;
-      canvas.fillRect(0, 0, 1, 1);
-      return [...canvas.getImageData(0, 0, 1, 1).data] as [
-        number,
-        number,
-        number,
-        number,
-      ];
-    };
-    const light = (color: number[]) =>
-      color
-        .slice(0, 3)
-        .map((part) => part / 255)
-        .map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
-        .reduce((sum, part, n) => sum + part * ([0.2126, 0.7152, 0.0722][n] ?? 0), 0);
-    const backgroundOf = (element: Element | null): number[] => {
-      if (!element) return parse("white");
-      const color = parse(getComputedStyle(element).backgroundColor);
-      return color[3] === 255 ? color : backgroundOf(element.parentElement);
-    };
-    const contrast = (one: number, other: number) =>
-      (Math.max(one, other) + 0.05) / (Math.min(one, other) + 0.05);
-
-    return [...document.querySelectorAll<HTMLElement>("body *")]
-      .filter((element) => element.checkVisibility({ visibilityProperty: true }))
-      .filter((element) =>
-        [...element.childNodes].some(
-          (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
-        ),
-      )
-      .map((element) => {
-        const text = light(parse(getComputedStyle(element).color));
-        return {
-          text: element.textContent?.slice(0, 30),
-          contrast: contrast(text, light(backgroundOf(element))),
-        };
-      })
-      .filter(({ contrast }) => contrast < 4.5);
-  });
 
 for (const colorScheme of ["dark", "light"] as const) {
   test(`all text is easy to read in ${colorScheme} mode`, async ({ page }) => {
@@ -528,4 +487,20 @@ test("every link and button in the page is one that works", async ({ page }) => 
   await resources.click();
   await sideMenu(page).getByRole("link", { name: "Home" }).click();
   await expect(page).toHaveURL("/");
+});
+
+test("moving out of the phone menu with Tab closes it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await showPosts(page, [{}]);
+  await page.goto("/");
+  const inMenu = page.locator("#popup-menu").getByRole("link");
+  await header(page).getByRole("button", { name: "Menu" }).press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(inMenu.first()).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(inMenu.last()).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(inMenu.first()).toBeHidden();
+  await expect(header(page).getByRole("link", { name: "Readit" })).toBeFocused();
 });

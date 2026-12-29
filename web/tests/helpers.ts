@@ -2,6 +2,7 @@ import {
   type APIRequestContext,
   test as base,
   expect,
+  type Locator,
   type Page,
 } from "@playwright/test";
 
@@ -113,4 +114,121 @@ export async function expectNoSidewaysScroll(page: Page) {
 
 export const titles = (page: Page) => page.getByRole("article").getByRole("heading");
 
+export async function box(part: Locator) {
+  const found = await part.boundingBox();
+  if (!found) throw new Error("It isn't on the page");
+  return found;
+}
+
+/** Up to 2 px away from what we want counts as the same. */
+export async function expectBox(
+  part: Locator,
+  wanted: { x?: number; y?: number; width?: number; height?: number },
+) {
+  const found = await box(part);
+  for (const [name, size] of Object.entries(wanted)) {
+    const difference = Math.abs(found[name as keyof typeof found] - size);
+    expect(difference, `${name} of ${part}`).toBeLessThanOrEqual(2);
+  }
+}
+
+export const expectBackground = (part: Locator, color: string) =>
+  expect(part).toHaveCSS("background-color", color);
+
+/** Presses Tab until `last` has focus, and lists what had it before. */
+export async function tabUntil(page: Page, last: Locator) {
+  const names: string[] = [];
+  await expect(last).toBeVisible();
+  for (let n = 0; n < 30; n++) {
+    await page.keyboard.press("Tab");
+    const focused = page.locator(":focus");
+    await expect(focused).toHaveAccessibleName(/\w/);
+    expect(
+      await focused.evaluate((element) => {
+        // The box around a comment shows the focus for the text in it
+        const box = element.matches("textarea") && element.closest(".comment-box");
+        const style = getComputedStyle(box || element);
+        return `${style.outlineStyle} ${style.outlineWidth}`;
+      }),
+    ).toBe("solid 2px");
+    names.push(
+      await focused.evaluate(
+        (element) => element.getAttribute("aria-label") ?? element.textContent ?? "",
+      ),
+    );
+    if (await last.evaluate((element) => element === document.activeElement))
+      return names;
+  }
+  throw new Error(`Tab didn't get there. It went to: ${names}`);
+}
+
+/** Texts with a contrast below 4.5 to 1. Works for plain backgrounds, as ours are. */
+export const faintTexts = (page: Page) =>
+  page.evaluate(() => {
+    const canvas = document.createElement("canvas").getContext("2d");
+    if (!canvas) throw new Error("No canvas");
+    const parse = (color: string) => {
+      canvas.clearRect(0, 0, 1, 1);
+      canvas.fillStyle = color;
+      canvas.fillRect(0, 0, 1, 1);
+      return [...canvas.getImageData(0, 0, 1, 1).data] as [
+        number,
+        number,
+        number,
+        number,
+      ];
+    };
+    const light = (color: number[]) =>
+      color
+        .slice(0, 3)
+        .map((part) => part / 255)
+        .map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
+        .reduce((sum, part, n) => sum + part * ([0.2126, 0.7152, 0.0722][n] ?? 0), 0);
+    const backgroundOf = (element: Element | null): number[] => {
+      if (!element) return parse("white");
+      const color = parse(getComputedStyle(element).backgroundColor);
+      return color[3] === 255 ? color : backgroundOf(element.parentElement);
+    };
+    const contrast = (one: number, other: number) =>
+      (Math.max(one, other) + 0.05) / (Math.min(one, other) + 0.05);
+
+    return [...document.querySelectorAll<HTMLElement>("body *")]
+      .filter((element) => element.checkVisibility({ visibilityProperty: true }))
+      .filter((element) =>
+        [...element.childNodes].some(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+        ),
+      )
+      .map((element) => {
+        const text = light(parse(getComputedStyle(element).color));
+        return {
+          text: element.textContent?.slice(0, 30),
+          contrast: contrast(text, light(backgroundOf(element))),
+        };
+      })
+      .filter(({ contrast }) => contrast < 4.5);
+  });
+
 export { expect };
+
+/** Writes a comment without the page, and returns its id. */
+export async function writeThroughApi(
+  request: APIRequestContext,
+  postId: number,
+  body: string,
+  parentId?: number,
+) {
+  const answer = await request.post(`/api/posts/${postId}/comments`, {
+    data: { body, "parent-id": parentId },
+  });
+  expect(answer.status()).toBe(201);
+  return (await answer.json()).id as number;
+}
+
+/** The form around a text box, because a page can have more than one open. */
+export const formWith = (page: Page, label: string) =>
+  page.locator("form").filter({ has: page.getByLabel(label) });
+
+/** The buttons for comments that are still at the server. */
+export const moreReplies = (page: Page) =>
+  page.getByRole("button", { name: /^\d+ more (comment|repl)/ });

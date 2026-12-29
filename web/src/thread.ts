@@ -32,6 +32,13 @@ export const repliesTo = (thread: Thread, parent: Parent) =>
 export const positionOf = (thread: Thread, parent: Parent): Position =>
   thread.positions.get(parent) ?? { skip: 0, hidden: 0 };
 
+/** Every reply below a comment, at any depth, whether it has been loaded or not. */
+export const countReplies = (thread: Thread, parent: number): number =>
+  repliesTo(thread, parent).reduce(
+    (sum, reply) => sum + 1 + countReplies(thread, reply),
+    positionOf(thread, parent).hidden,
+  );
+
 export const countDirectReplies = (page: CommentPage, parent: Parent) =>
   page.comments.filter((comment) => comment["parent-id"] === parent).length;
 

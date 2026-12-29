@@ -1,11 +1,12 @@
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import type { Post } from "../api";
 import { commentCount } from "../commentCounts";
 import { shortNumber } from "../shortNumber";
-import { timeAgo } from "../timeAgo";
+import { BackButton } from "./BackButton";
 import { CommentIcon } from "./icons";
 import { Picture } from "./Picture";
 import { ShareButton } from "./ShareButton";
+import { TimeAgo } from "./TimeAgo";
 import { VoteButtons } from "./VoteButtons";
 
 export const countComments = (count: number) =>
@@ -14,28 +15,27 @@ export const countComments = (count: number) =>
 function PostMeta({ post, full }: { post: Post; full: boolean }) {
   return (
     <div className="post-meta">
-      <Picture name={post.community ?? "?"} />
+      {full && <BackButton />}
+      <Picture name={post.community} />
       <div>
         <strong>
           {post.community ? `r/${post.community}` : "Community unavailable"}
         </strong>
         <span className="dot">•</span>
-        <time
-          dateTime={post["created-at"]}
-          title={new Date(post["created-at"]).toLocaleString()}
-        >
-          {timeAgo(post["created-at"])}
-        </time>
+        <TimeAgo date={post["created-at"]} short={full} />
         {full && <div>{post.author ? `u/${post.author}` : "Author unavailable"}</div>}
       </div>
     </div>
   );
 }
 
-function CommentsLink({ post }: { post: Post }) {
+function CommentsLink({ post, full }: { post: Post; full: boolean }) {
   const count = commentCount(post);
+  // On the post's own page, the order of the comments must stay in the address
+  const { search } = useLocation();
+  const here = { search, hash: "#comments" };
   return (
-    <Link to={`/posts/${post.id}#comments`} className="pill">
+    <Link to={full ? here : `/posts/${post.id}#comments`} className="pill">
       <CommentIcon />
       {shortNumber(count)}
       <span className="visually-hidden">{count === 1 ? " comment" : " comments"}</span>
@@ -59,7 +59,7 @@ export function PostCard({ post, full = false }: { post: Post; full?: boolean })
       )}
       <div className="post-actions">
         <VoteButtons kind="post" item={post} />
-        {!full && <CommentsLink post={post} />}
+        <CommentsLink post={post} full={full} />
         <ShareButton path={`/posts/${post.id}`} />
       </div>
     </article>

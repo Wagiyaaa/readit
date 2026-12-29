@@ -6,10 +6,13 @@ const units: [Intl.RelativeTimeFormatUnit, number][] = [
   ["minute", 60],
 ];
 
-const format = new Intl.RelativeTimeFormat("en", { style: "short" });
+const usual = new Intl.RelativeTimeFormat("en", { style: "short" });
+const shorter = new Intl.RelativeTimeFormat("en", { style: "narrow" });
 
-export function timeAgo(date: string): string {
+/** "5 hr. ago", or "5h ago" if `short`. */
+export function timeAgo(date: string, short = false): string {
   const seconds = (Date.now() - new Date(date).getTime()) / 1000;
   const unit = units.find(([, size]) => seconds >= size);
+  const format = short ? shorter : usual;
   return unit ? format.format(-Math.floor(seconds / unit[1]), unit[0]) : "just now";
 }

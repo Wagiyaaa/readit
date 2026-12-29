@@ -25,7 +25,9 @@
   (testing "invalid details name the fields"
     (let [response (send-request :post "/api/users" {:json {:username "a" :password "short"}})]
       (is (= [422 "invalid"] (code response)))
-      (is (= #{:username :password} (set (keys (get-in response [:body :fields])))))))
+      (is (= {:username ["Use 3 to 20 letters, digits, _ or -"]
+              :password ["Use 12 to 128 characters"]}
+             (get-in response [:body :fields])))))
   (testing "neither the password nor the session token is stored"
     (let [stored (pr-str (db/query (test-db/connection) {:select [:*] :from [:users]}))]
       (is (not (str/includes? stored password)))

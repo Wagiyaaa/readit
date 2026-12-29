@@ -84,14 +84,22 @@ export const LogOutIcon = () => (
   </Icon>
 );
 
-export const PlusIcon = () => (
+export const CirclePlusIcon = () => (
   <Icon>
-    <path d="M10 4v12M4 10h12" />
+    <circle cx="10" cy="10" r="8.6" />
+    <path d="M10 6.4v7.2M6.4 10h7.2" />
   </Icon>
 );
 
-export const MinusIcon = () => (
+export const CircleMinusIcon = () => (
   <Icon>
-    <path d="M4 10h12" />
+    <circle cx="10" cy="10" r="8.6" />
+    <path d="M6.4 10h7.2" />
+  </Icon>
+);
+
+export const BackIcon = () => (
+  <Icon>
+    <path d="M17 10H3.4M9 4.2 3.2 10 9 15.8" />
   </Icon>
 );

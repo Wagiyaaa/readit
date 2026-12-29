@@ -6,9 +6,11 @@
 ;; In Java, $ also matches before a final line break; (?!\n) rules that out.
 (def NewUser
   [:map
-   [:username [:re {:description "3 to 20 letters, digits, _ or -"}
+   [:username [:re {:description "3 to 20 letters, digits, _ or -"
+                    :error/message "Use 3 to 20 letters, digits, _ or -"}
                #"^[A-Za-z0-9_-]{3,20}$(?!\n)"]]
-   [:password [:string {:min 12 :max 128}]]])
+   [:password [:string {:min 12 :max 128
+                        :error/message "Use 12 to 128 characters"}]]])
 
 ;; Looser than NewUser on purpose: a badly formed username or password is
 ;; just a wrong login (401), so login doesn't need to explain the rules.

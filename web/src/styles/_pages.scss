@@ -1,36 +1,110 @@
-// The pages other than the feed and a post. Their redesign comes later.
 .account-page,
 .submit-page,
 .not-found {
-  padding: 32px 16px;
+  padding: 31px 0;
 
   h1 {
-    margin-bottom: 16px;
+    margin-bottom: 24px;
     font-size: 1.5rem;
-    line-height: 1.75rem;
+    font-weight: 700;
+    line-height: 1.875rem;
+  }
+
+  @media (width < 576px) {
+    padding-inline: 16px;
   }
 }
 
 .account-page {
-  max-width: 26rem;
+  max-width: 400px;
   margin-inline: auto;
+  text-align: center;
 
   .btn {
     width: 100%;
+    margin-top: 8px;
   }
 }
 
-.not-found,
 .other-account-page {
-  text-align: center;
+  margin: 24px 0 0;
 }
 
-.other-account-page {
-  margin: 16px 0 0;
+.not-found {
+  text-align: center;
+
+  p {
+    margin-bottom: 24px;
+  }
 }
 
 .field {
-  margin-bottom: 16px;
+  margin-bottom: 8px;
+
+  .form-control {
+    border-radius: 20px;
+  }
+
+  // The name in the field, small and at the top once there is text
+  label {
+    padding-inline: 16px;
+    color: var(--text-quiet);
+  }
+
+  .form-control,
+  .form-control:focus {
+    padding-inline: 16px;
+  }
+
+  textarea.form-control {
+    height: 240px;
+  }
+
+  // Bootstrap paints this behind the name, so text scrolls below it
+  textarea ~ label {
+    --bs-body-bg: var(--control);
+  }
+}
+
+.below-field {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  min-height: 24px;
+  padding: 4px 16px;
+  color: var(--text-quiet);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-align: left;
+}
+
+.title-length {
+  margin-left: auto;
+}
+
+.community-choice {
+  max-width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--control);
+  color: var(--text-strong);
+  font-weight: 600;
+
+  &:hover {
+    background: var(--control-hover);
+  }
+}
+
+.form-buttons {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+
+  .btn {
+    --bs-btn-padding-x: 1.25rem;
+  }
 }
 
 .search-title {

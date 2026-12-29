@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "react-router";
+import { useClosingPopover } from "../useClosingPopover";
 import { About } from "./About";
 import { ChevronIcon, CodeIcon, HomeIcon, MenuIcon } from "./icons";
 
@@ -57,12 +58,7 @@ export function SideMenu() {
 
 /** The same menu behind a button, on small screens. */
 export function PopupMenu() {
-  const menu = useRef<HTMLDivElement>(null);
-  const { key } = useLocation();
-
-  // Close it after following a link, which changes the key
-  useEffect(() => menu.current?.hidePopover(), [key]);
-
+  const menu = useClosingPopover();
   return (
     <>
       <button

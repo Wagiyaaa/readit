@@ -3,11 +3,14 @@ import {
   createPostThroughApi,
   expect,
   fillAccountForm,
+  formWith,
   logOut,
+  moreReplies,
   password,
   signUp,
   test,
   uniqueName,
+  writeThroughApi,
 } from "./helpers";
 
 // See docs/checklists/comments.md for what these protect.
@@ -21,21 +24,6 @@ const comment = (page: Page, text: string) =>
 /** A comment's own button. Those of its replies come later. */
 const button = (page: Page, text: string, name: string) =>
   comment(page, text).getByRole("button", { name, exact: true }).first();
-
-const moreReplies = (page: Page) => page.getByRole("button", { name: /^More replies/ });
-
-async function writeThroughApi(
-  request: APIRequestContext,
-  postId: number,
-  body: string,
-  parentId?: number,
-) {
-  const answer = await request.post(`/api/posts/${postId}/comments`, {
-    data: { body, "parent-id": parentId },
-  });
-  expect(answer.status()).toBe(201);
-  return (await answer.json()).id as number;
-}
 
 /**
  * Writes "Reply 1", "Reply 2" and so on, ten at a time because there can be hundreds.
@@ -70,13 +58,22 @@ async function newPost(page: Page) {
 
 async function writeOnPage(page: Page, text: string) {
   await page.getByLabel("Add a comment").fill(text);
-  await page.getByRole("button", { name: "Comment", exact: true }).click();
+  await formWith(page, "Add a comment").getByRole("button", { name: "Comment" }).click();
 }
 
 async function replyOnPage(page: Page, to: string, text: string) {
   await button(page, to, "Reply").click();
   await page.getByLabel("Your reply").fill(text);
-  await page.getByRole("button", { name: "Post reply" }).click();
+  await formWith(page, "Your reply").getByRole("button", { name: "Comment" }).click();
+}
+
+/** The name of the button that opens the menu is the order we have now. */
+const sortButton = (page: Page, name: string) =>
+  page.getByRole("button", { name: `Sort by: ${name}` });
+
+async function sortBy(page: Page, name: string) {
+  await page.getByRole("button", { name: /^Sort by/ }).click();
+  await page.getByLabel("Sort comments").getByRole("link", { name }).click();
 }
 
 async function expectVote(page: Page, text: string, points: string, pressed: string) {
@@ -190,7 +187,7 @@ test("writing when logged out leads to login, then back", async ({ page }) => {
   await page.goto("/");
   const waysToWrite = [
     () => button(page, "Already here", "Reply").click(),
-    () => page.getByRole("link", { name: "Log in to comment" }).click(),
+    () => page.getByRole("link", { name: "Join the conversation" }).click(),
   ];
   for (const write of waysToWrite) {
     await logOut(page);
@@ -237,7 +234,8 @@ test("a thread can be collapsed and opened again", async ({ page }) => {
 
 test("collapsing a thread keeps the reply being written", async ({ page }) => {
   const { id, username } = await newPost(page);
-  await writeThroughApi(page.request, id, "Parent");
+  const parent = await writeThroughApi(page.request, id, "Parent");
+  await writeThroughApi(page.request, id, "Child", parent);
   await page.goto(`/posts/${id}`);
   await button(page, "Parent", "Reply").click();
   await page.getByLabel("Your reply").fill("Half a thought");
@@ -289,9 +287,9 @@ test("More replies reaches old comments below a very busy new one", async ({ pag
   await expect(bodies(page).first()).toHaveText("Written here");
 
   // The first answer repeats the busy comment, so the page must ask again by itself
-  await page.getByRole("button", { name: "More replies (50)" }).click();
+  await page.getByRole("button", { name: "50 more comments" }).click();
   await expect(comment(page, old[0] ?? "")).toBeVisible();
-  await expect(page.getByRole("button", { name: "More replies (50)" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "50 more comments" })).toHaveCount(0);
   await moreReplies(page).click();
   await expect(moreReplies(page)).toHaveCount(0);
   await expect(bodies(page)).toHaveText([
@@ -318,7 +316,7 @@ test("replies to a comment written here can be reached", async ({ page }) => {
 
   await moreReplies(page).click();
   await expect(comment(page, "Written here")).toContainText(answers[197] ?? "");
-  await page.getByRole("button", { name: "More replies (2)" }).click();
+  await page.getByRole("button", { name: "2 more replies" }).click();
   await expect(bodies(page)).toHaveText(["Written here", ...answers, ...others]);
   await expect(moreReplies(page)).toHaveCount(0);
 });
@@ -355,30 +353,28 @@ test("changing the order survives a reload and Back", async ({ page }) => {
   const third = await writeThroughApi(page.request, id, "Third");
   await page.request.put(`/api/comments/${first}/vote`, { data: { direction: "down" } });
   await page.request.put(`/api/comments/${third}/vote`, { data: { direction: "up" } });
-  const link = (name: string) =>
-    page.getByLabel("Sort comments").getByRole("link", { name });
 
   await page.goto(`/posts/${id}`);
   await expect(bodies(page)).toHaveText(["Third", "Second", "First"]);
-  await expect(link("Best")).toHaveAttribute("aria-current", "page");
+  await expect(sortButton(page, "Best")).toBeVisible();
   await writeOnPage(page, "Fourth");
   await expect(bodies(page).first()).toHaveText("Fourth");
 
-  await link("Top").click();
+  await sortBy(page, "Top");
   await expect(bodies(page)).toHaveText(["Third", "Second", "Fourth", "First"]);
-  await link("New").click();
+  await sortBy(page, "New");
   await expect(bodies(page)).toHaveText(["Fourth", "Third", "Second", "First"]);
-  await link("Top").click();
+  await sortBy(page, "Top");
   await expect(bodies(page)).toHaveText(["Third", "Second", "Fourth", "First"]);
   await page.reload();
   await expect(bodies(page)).toHaveText(["Third", "Second", "Fourth", "First"]);
-  await expect(link("Top")).toHaveAttribute("aria-current", "page");
+  await expect(sortButton(page, "Top")).toBeVisible();
 
   await page.getByRole("link", { name: "readit" }).click();
   await expect(page.locator(".posts > li").first()).toBeVisible();
   await page.goBack();
   await expect(bodies(page)).toHaveText(["Third", "Second", "Fourth", "First"]);
-  await expect(link("Top")).toHaveAttribute("aria-current", "page");
+  await expect(sortButton(page, "Top")).toBeVisible();
 });
 
 test("a late answer in the old order isn't used", async ({ page }) => {
@@ -399,14 +395,14 @@ test("a late answer in the old order isn't used", async ({ page }) => {
   });
   await page.goto(`/posts/${id}`);
   await expect.poll(() => arrived).toEqual(["best"]);
-  await page.getByLabel("Sort comments").getByRole("link", { name: "New" }).click();
+  await sortBy(page, "New");
   await expect.poll(() => arrived).toEqual(["best", "new"]);
 
   const late = page.waitForResponse(/sort=best/);
   release.best?.();
   await (await late).finished();
   await page.waitForTimeout(300); // time to use the answer, right or wrong
-  await expect(page.getByText("Loading comments…")).toBeVisible();
+  await expect(page.locator(".comment-placeholder").first()).toBeVisible();
   release.new?.();
   await expect(bodies(page)).toHaveText(["Second", "First"]);
 });
@@ -425,7 +421,7 @@ test("a comment saved while the order changes still appears", async ({ page }) =
     await route.continue();
   });
   await writeOnPage(page, "Slow words");
-  await page.getByLabel("Sort comments").getByRole("link", { name: "Top" }).click();
+  await sortBy(page, "Top");
   await expect(page).toHaveURL(/sort=top/);
   await expect(bodies(page)).toHaveText(["Already here"]);
   release();
@@ -552,7 +548,7 @@ test("comment votes are gone after logging out", async ({ page }) => {
   await expect(page.getByLabel("Sort posts")).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(`/posts/${id}`);
-  await expect(page.getByRole("link", { name: "Log in to comment" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Join the conversation" })).toBeVisible();
   await expectVote(page, "Vote on me", "0 points", "none");
 });
 
@@ -634,10 +630,12 @@ test("a thread 25 levels deep fits on a phone @phone", async ({ page }) => {
     const left = await bodies(page).evaluateAll((texts) =>
       texts.map((text) => text.getBoundingClientRect().left),
     );
-    for (let n = 1; n < 10; n++) {
+    // See "Comments" in DESIGN.md
+    const deepest = width < 576 ? 5 : 10;
+    for (let n = 1; n < deepest; n++) {
       expect(left[n], `level ${n + 1}`).toBeGreaterThan(left[n - 1] ?? 0);
     }
-    expect(left.slice(10)).toEqual(Array(15).fill(left[9]));
+    expect(left.slice(deepest)).toEqual(Array(25 - deepest).fill(left[deepest - 1]));
     const narrowest = await bodies(page)
       .last()
       .evaluate((text) => text.getBoundingClientRect().width);

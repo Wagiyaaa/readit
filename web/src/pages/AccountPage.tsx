@@ -10,6 +10,13 @@ function safePath(path: string | null): string {
   return path && /^\/(?![/\\])/.test(path) ? path : "/";
 }
 
+/** Puts each problem beside the field it is about. */
+function problemsOf(error?: ApiError): Record<string, string[]> | undefined {
+  if (error?.code === "username-taken") return { username: [error.message] };
+  if (error?.code === "wrong-credentials") return { password: [error.message] };
+  return error?.fields;
+}
+
 export function AccountPage({ mode }: { mode: "login" | "signup" }) {
   const { user, setUser } = useUser();
   const [params] = useSearchParams();
@@ -30,10 +37,12 @@ export function AccountPage({ mode }: { mode: "login" | "signup" }) {
     const { data, error } = await send(
       signingUp ? api.POST("/api/users", { body }) : api.POST("/api/session", { body }),
     );
-    setSending(false);
     setError(error);
     if (data) setUser(data);
+    else setSending(false);
   }
+
+  const problems = problemsOf(error);
 
   if (user) return <Navigate to={safePath(params.get("next"))} replace />;
   return (
@@ -41,7 +50,7 @@ export function AccountPage({ mode }: { mode: "login" | "signup" }) {
       <title>{`${title} · Readit`}</title>
       <h1>{title}</h1>
       <form onSubmit={submit}>
-        {!error?.fields && <ErrorMessage error={error} />}
+        {!problems && <ErrorMessage error={error} />}
         <Field
           label="Username"
           name="username"
@@ -49,8 +58,8 @@ export function AccountPage({ mode }: { mode: "login" | "signup" }) {
           autoCapitalize="none"
           spellCheck={false}
           required
-          hint={signingUp ? "3 to 20 letters, digits, _ or -" : undefined}
-          problems={error?.fields?.username}
+          hint={signingUp ? "Use 3 to 20 letters, digits, _ or -" : undefined}
+          problems={problems?.username}
         />
         <Field
           label="Password"
@@ -58,8 +67,8 @@ export function AccountPage({ mode }: { mode: "login" | "signup" }) {
           type="password"
           autoComplete={signingUp ? "new-password" : "current-password"}
           required
-          hint={signingUp ? "At least 12 characters" : undefined}
-          problems={error?.fields?.password}
+          hint={signingUp ? "Use 12 to 128 characters" : undefined}
+          problems={problems?.password}
         />
         <button type="submit" className="btn btn-primary" disabled={sending}>
           {title}

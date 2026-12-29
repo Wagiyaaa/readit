@@ -1,19 +1,18 @@
-import { useEffect, useRef } from "react";
-import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
+import { useRef } from "react";
+import { Link, useSearchParams } from "react-router";
 import type { Comment, CommentSort, Post } from "../api";
+import { useJumpToComments } from "../useJumpToComments";
 import { useLoginPath } from "../useLoginPath";
 import { useUser } from "../user";
 import { useThread } from "../useThread";
 import { CommentForm } from "./CommentForm";
 import { CommentList } from "./CommentList";
+import { CommentPlaceholder } from "./CommentPlaceholder";
 import { ErrorMessage } from "./ErrorMessage";
 import { countComments } from "./PostCard";
+import { SortMenu, sorts } from "./SortMenu";
 
-const sorts: [CommentSort, string][] = [
-  ["best", "Best"],
-  ["top", "Top"],
-  ["new", "New"],
-];
+const sortNames = Object.keys(sorts) as CommentSort[];
 
 type Props = { post: Post; onWritten: () => void };
 
@@ -21,19 +20,13 @@ export function Comments({ post, onWritten }: Props) {
   const { user } = useUser();
   const [params] = useSearchParams();
   const loginPath = useLoginPath();
-  const sort = sorts.find(([name]) => name === params.get("sort"))?.[0] ?? "best";
+  const sort = sortNames.find((name) => name === params.get("sort")) ?? "best";
   const replies = useThread(post.id, sort);
   const { thread, error, loadFirst, addComment } = replies;
   const loaded = thread.positions.has(null);
 
-  // A link to #comments should show them, but Back returns to where you were
   const section = useRef<HTMLElement>(null);
-  const { hash } = useLocation();
-  const cameBack = useNavigationType() === "POP";
-  const jump = hash === "#comments" && !cameBack;
-  useEffect(() => {
-    if (jump) section.current?.scrollIntoView();
-  }, [jump]);
+  useJumpToComments(section, loaded);
 
   function showWritten(comment: Comment) {
     addComment(comment);
@@ -42,10 +35,10 @@ export function Comments({ post, onWritten }: Props) {
 
   return (
     <section ref={section} id="comments" className="comments">
-      <h2>{countComments(post["comment-count"])}</h2>
-      {user === null && (
+      <h2 className="visually-hidden">{countComments(post["comment-count"])}</h2>
+      {!user && (
         <Link to={loginPath} className="comment-box">
-          Log in to comment
+          Join the conversation
         </Link>
       )}
       {user && (
@@ -53,22 +46,11 @@ export function Comments({ post, onWritten }: Props) {
           postId={post.id}
           parent={null}
           label="Add a comment"
-          button="Comment"
+          placeholder="Join the conversation"
           onWritten={showWritten}
         />
       )}
-      <nav className="tabs" aria-label="Sort comments">
-        {sorts.map(([name, label]) => (
-          <Link
-            key={name}
-            to={`/posts/${post.id}${name === "best" ? "" : `?sort=${name}`}`}
-            aria-current={sort === name ? "page" : undefined}
-            preventScrollReset
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <SortMenu postId={post.id} sort={sort} />
       <CommentList
         postId={post.id}
         replies={replies}
@@ -76,8 +58,15 @@ export function Comments({ post, onWritten }: Props) {
         parent={null}
         level={1}
       />
-      <div aria-live="polite">
-        {!loaded && !error && "Loading comments…"}
+      {!loaded && !error && (
+        <>
+          <CommentPlaceholder />
+          <CommentPlaceholder />
+          <CommentPlaceholder />
+        </>
+      )}
+      <div className="comments-end" aria-live="polite">
+        {!loaded && !error && <span className="visually-hidden">Loading comments…</span>}
         {error && (
           <>
             <ErrorMessage error={error} />

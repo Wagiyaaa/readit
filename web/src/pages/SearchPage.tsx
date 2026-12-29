@@ -1,6 +1,7 @@
 import { Link, useLocation, useSearchParams } from "react-router";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { PostCard } from "../components/PostCard";
+import { PostPlaceholder } from "../components/PostPlaceholder";
 import { useSearch } from "../useSearch";
 
 const address = (q: string, page: number) =>
@@ -19,8 +20,15 @@ function Results({ q, page }: { q: string; page: number }) {
           </li>
         ))}
       </ul>
+      {!results && !error && (
+        <>
+          <PostPlaceholder />
+          <PostPlaceholder />
+          <PostPlaceholder />
+        </>
+      )}
       <div className="feed-end" aria-live="polite">
-        {!results && !error && "Searching…"}
+        {!results && !error && <span className="visually-hidden">Searching…</span>}
         {error && (
           <>
             <ErrorMessage error={error} />
@@ -34,8 +42,16 @@ function Results({ q, page }: { q: string; page: number }) {
       </div>
       {(page > 1 || next) && (
         <nav className="result-pages" aria-label="Pages of results">
-          {page > 1 && <Link to={address(q, page - 1)}>Previous page</Link>}
-          {next && <Link to={address(q, next)}>Next page</Link>}
+          {page > 1 && (
+            <Link to={address(q, page - 1)} className="pill">
+              Previous page
+            </Link>
+          )}
+          {next && (
+            <Link to={address(q, next)} className="pill">
+              Next page
+            </Link>
+          )}
         </nav>
       )}
     </>

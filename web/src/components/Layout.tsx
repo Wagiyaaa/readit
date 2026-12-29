@@ -1,4 +1,5 @@
 import { Outlet, ScrollRestoration, useLocation } from "react-router";
+import { wasLoggedIn } from "../lastVisit";
 import { currentReader } from "../reader";
 import { useUser } from "../user";
 import { About } from "./About";
@@ -11,13 +12,13 @@ const accountPages = ["/login", "/signup"];
 export function Layout() {
   const { user } = useUser();
   const { pathname } = useLocation();
-  const askToSignUp = user === null && !accountPages.includes(pathname);
+  const loggedIn = user === undefined ? wasLoggedIn() : user !== null;
+  const askToSignUp = !loggedIn && !accountPages.includes(pathname);
   return (
     <>
       <Header />
-      {/* Out of sight until we know who is reading, because that moves the columns */}
-      <div className={user === undefined ? "columns invisible" : "columns"}>
-        {user && <SideMenu />}
+      <div className="columns">
+        {loggedIn && <SideMenu />}
         {askToSignUp && <SignUpPanel />}
         <div className="content">
           <main>

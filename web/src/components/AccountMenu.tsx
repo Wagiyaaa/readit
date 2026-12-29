@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { api, send } from "../api";
+import { useClosingPopover } from "../useClosingPopover";
 import { useUser } from "../user";
 import { LogOutIcon } from "./icons";
 import { Picture } from "./Picture";
@@ -27,8 +28,8 @@ function LogOutButton() {
   );
 }
 
-/** The browser closes a popover by itself after Escape or a click beside it. */
 export function AccountMenu({ username }: { username: string }) {
+  const menu = useClosingPopover();
   return (
     <>
       <button
@@ -39,7 +40,12 @@ export function AccountMenu({ username }: { username: string }) {
       >
         <Picture name={username} />
       </button>
-      <div id="account-menu" className="account-menu" popover="auto">
+      <div
+        ref={menu}
+        id="account-menu"
+        className="floating-menu account-menu"
+        popover="auto"
+      >
         <div className="account-name">
           <Picture name={username} />
           <span>{username}</span>

@@ -6,7 +6,9 @@ export function NotFoundPage() {
       <title>Not found · Readit</title>
       <h1>There's nothing here</h1>
       <p>The link may be wrong, or the post may be gone.</p>
-      <Link to="/">Go to the feed</Link>
+      <Link to="/" className="btn btn-primary">
+        Go to the feed
+      </Link>
     </div>
   );
 }
