@@ -21,7 +21,7 @@
 - **Functional core, thin edges:** ranking, permissions and comment trees are pure functions on plain data. Database, HTTP, email and storage stay at the edges.
 - **Modular monolith:** identity, communities, content, voting, search, notifications. CI fails if one reaches into another's internals.
 - **Postgres is the source of truth.** An outbox table, written in the same transaction, feeds Elasticsearch and email through retryable, idempotent workers that claim rows with `SKIP LOCKED`. Search can go down without breaking posting, and the index can be rebuilt.
-- **Votes:** one row per user and target by database constraint, safe under concurrent requests. **Feeds:** stored hot rank and cursor pagination. **Comments:** tree paths loaded in one bounded query.
+- **Votes:** one row per user and target by database constraint, safe under concurrent requests. **Feeds:** stored hot rank and cursor pagination. **Comments:** an outline of the thread, then the text of the ones shown (0010).
 - **No Redis or Kafka** until a measurement justifies it.
 
 ## How we work
