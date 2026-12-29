@@ -256,6 +256,9 @@ test("a post that arrives after logging out doesn't bring back its vote", async 
   const oldPost = await holdFirstAnswer(page, `**/api/posts/${id}`);
   await page.reload();
   await oldPost.arrived();
+  // Logging out loads the post again. That answer would correct the old vote by
+  // accident, so it never arrives.
+  await page.route(`**/api/posts/${id}`, (route) => route.abort());
   // The next feed must still be loading when the old post arrives
   const nextFeed = await holdFirstAnswer(page, "**/api/feed?sort=hot");
   await logOut(page);
