@@ -6,10 +6,12 @@ in for an Azure VM. Capistrano runs in a container too, so there is no Ruby setu
 
 ## Deploy
 
-Once per clone, create the SSH keys. They stay in `deploy/.keys`, outside Git:
+Once per clone, create the SSH keys and install the web page's tools. The keys
+stay in `deploy/.keys`, outside Git:
 
 ```
 deploy/make-keys
+(cd web && npm ci)
 ```
 
 Then, for each release:

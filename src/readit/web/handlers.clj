@@ -47,6 +47,10 @@
       (responses/ok (feed/show-post db post))
       responses/not-found)))
 
+(defn list-communities [{:keys [db]}]
+  (fn [_]
+    (responses/ok {:communities (communities/all-names db)})))
+
 (defn get-feed [{:keys [db]}]
   (fn [{{:keys [query]} :parameters}]
     (if-let [page (feed/page db (merge {:sort "hot"} query))]
@@ -62,4 +66,5 @@
    :get-me (session/needs-login (get-me context))
    :create-post (session/needs-login (create-post context))
    :get-post (get-post context)
+   :list-communities (list-communities context)
    :get-feed (get-feed context)})

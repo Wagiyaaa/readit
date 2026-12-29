@@ -1,0 +1,33 @@
+import { useEffect, useState } from "react";
+import { useParams } from "react-router";
+import { type ApiError, api, type Post, send } from "../api";
+import { ErrorMessage } from "../components/ErrorMessage";
+import { PostCard } from "../components/PostCard";
+import { NotFoundPage } from "./NotFoundPage";
+
+function PostById({ id }: { id: number }) {
+  const [post, setPost] = useState<Post>();
+  const [error, setError] = useState<ApiError>();
+
+  useEffect(() => {
+    send(api.GET("/api/posts/{id}", { params: { path: { id } } })).then((answer) => {
+      setPost(answer.data);
+      setError(answer.error);
+    });
+  }, [id]);
+
+  if (error?.code === "not-found") return <NotFoundPage />;
+  if (error) return <ErrorMessage error={error} />;
+  if (!post) return <p className="feed-end">Loading post…</p>;
+  return (
+    <>
+      <title>{`${post.title} · Readit`}</title>
+      <PostCard post={post} full />
+    </>
+  );
+}
+
+export function PostPage() {
+  const { id = "" } = useParams();
+  return /^\d+$/.test(id) ? <PostById key={id} id={Number(id)} /> : <NotFoundPage />;
+}

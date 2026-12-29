@@ -52,6 +52,9 @@
    [:score :int]
    [:created-at [:string {:description "UTC time, e.g. 2026-12-29T03:00:00Z"}]]])
 
+(def Communities
+  [:map [:communities [:vector :string]]])
+
 (def FeedPage
   [:map
    [:posts [:vector #'Post]]

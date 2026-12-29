@@ -173,6 +173,10 @@
     (is (= ["101 yesterday" "10 today" "99 yesterday" "0 today" "-10 today"]
            (map :title (:posts (:body (get-feed "sort=hot"))))))))
 
+(deftest listing-communities
+  (is (= {:communities ["askreadit" "baking" "clojure"]}
+         (:body (send-request :get "/api/communities")))))
+
 (deftest feed-without-names
   (create-post (cookie (sign-up "ana")) "Hello")
   (let [fail (fn [_ _] (throw (ex-info "Simulated failure" {})))]

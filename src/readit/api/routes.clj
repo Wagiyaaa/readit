@@ -58,6 +58,12 @@
            :responses {200 {:description "The post" :body #'schemas/Post}
                        404 (error "No such post")}
            :handler (handlers :get-post)}}]
+   ["/communities"
+    {:get {:summary "The names of all communities"
+           :openapi {:operationId "listCommunities"}
+           :responses {200 {:description "Names in alphabetical order"
+                            :body #'schemas/Communities}}
+           :handler (handlers :list-communities)}}]
    ["/feed"
     {:get {:summary "One page of posts from every community"
            :openapi {:operationId "getFeed"}

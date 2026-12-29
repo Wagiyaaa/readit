@@ -1,0 +1,7 @@
+{
+  "files": {
+    "includes": ["**", "!src/api-types.d.ts", "!test-results", "!playwright-report"]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 90 },
+  "linter": { "rules": { "style": { "noDescendingSpecificity": "off" } } }
+}
