@@ -17,14 +17,20 @@ Measured on the laptop, for a thread of 10,000 comments among 1 million:
 A whole thread of 200 comments took 0.5 ms.
 
 ## Decision
-- **Two steps.** First load each comment's id, parent and votes. A plain Clojure
+- **Two steps.** First load each comment's id, parent and vote totals. A plain Clojure
   function picks up to 200 to show. Then load the text of only those.
 - **How it picks:** again and again, take the best comment that is top-level or
-  whose parent is already picked. It goes at most 10 levels deep. So among the
+  whose parent is already picked. So among the
   replies to one comment, those shown are always the first ones in the order.
+- **At most 10 levels per answer.** When loading the replies below a comment, its
+  direct replies are level 1 again, so every depth can be reached.
 - **Best is the default order.** It uses the low end of the likely share of upvotes
-  (the Wilson score, 80% confidence), so 5 up and 0 down beats 60 up and 40 down.
-  Ties go to the higher score, then the older comment. Top and New are also offered.
+  (the Wilson score with z = 1.2816), so 5 up and 0 down (0.753) beats 60 up and
+  40 down (0.536). With no upvotes it is exactly 0.
+- **Every order is complete,** so no two comments share a place:
+  - Best: that value, then the higher score, then the lower id
+  - Top: the higher score, then the lower id
+  - New: the higher id
 - **Upvotes and downvotes are stored separately** on each comment. The score is the
   difference.
 - **Deleting erases the text for good** and hides the author. "[deleted]" stays in
@@ -32,9 +38,16 @@ A whole thread of 200 comments took 0.5 ms.
 - **The number of comments is stored on the post,** and changes in the same
   transaction. Deleted comments still count, because they still show.
 
-Comments own their table. Voting keeps comment votes in a second table and asks
-comments to change the totals. `threads` puts comments, names and votes together, as
-`feed` does for posts.
+## Modules
+- `comments` owns the comments table, and asks `content` to change a post's count.
+- `voting` keeps comment votes in a second table, and asks `comments` to change the
+  totals.
+- `threads` puts comments, names and votes together, as `feed` does for posts. It
+  uses `comments`, `voting`, `identity` and `content`.
+
+Every writer saves its own row first and changes the total second. Recounting uses
+three separate transactions: post votes, comment votes, then comment counts. Each
+first locks the table it counts. This keeps them from waiting for each other forever.
 
 ## Rejected
 - **Loading everything:** simple, but far too heavy for the largest threads.
@@ -45,5 +58,8 @@ comments to change the totals. `threads` puts comments, names and votes together
 
 ## Cost
 - Every view reads the whole outline, so a thread of 100,000 comments would be slow.
+- With New, one new comment with hundreds of replies can fill the first answer.
+- With Best, a comment nobody voted on ranks below one with 1 up and 100 down. Reddit
+  gives every comment its author's upvote; we don't.
 - "More replies" skips the replies already shown. If votes change the order in
   between, one can be missed until the page is reloaded.
