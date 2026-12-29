@@ -54,7 +54,9 @@ Measured from Reddit at about 1876 px wide, in dark mode. **Not measured yet:** 
 and the phone view. What we have for those is our best guess until we can compare.
 
 ## Colors
-Use the names above, never a raw colour in a component. Orange (`action`) is for Log in,
+Use the names above, never a raw colour in a component. They are in
+`web/src/styles/_colors.scss`, with light mode and the colours for hovering, errors and
+pictures, which weren't measured. Orange (`action`) is for Log in,
 Post and an upvote. `link` is for links inside text only.
 
 - An upvoted pill is filled with `action`. A downvoted one is filled with `#6a5cff`. Both
@@ -84,7 +86,9 @@ None. No shadows, gradients or glass, except a small shadow on something that fl
 the page.
 
 ## Shapes
-Controls are fully round. Panels are 16 px. Posts have no shape.
+Controls are fully round. The panel on the left is 16 px and the one on the right 8 px. Posts
+have no shape, except a rounded, slightly lighter background under the mouse. (That
+background is from memory of Reddit, not measured.)
 
 ## Do's and Don'ts
 - Do shorten numbers as Reddit does: `1.2K`. Do write times as `5 hr. ago`.

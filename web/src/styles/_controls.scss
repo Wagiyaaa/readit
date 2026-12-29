@@ -1,4 +1,8 @@
-:focus-visible {
+// Named as well, because Bootstrap takes the outline away from its own controls
+:focus-visible,
+.btn:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible {
   outline: 2px solid var(--link);
   outline-offset: 2px;
 }
@@ -27,7 +31,7 @@
 
   white-space: nowrap;
 
-  // Bootstrap marks focus with a soft glow. Ours is the line every control has.
+  // Instead of Bootstrap's soft glow, focus shows as the outline above
   &:focus-visible {
     box-shadow: none;
   }

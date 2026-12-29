@@ -122,6 +122,10 @@ $wide: 1200px;
 
     &:hover {
       background: var(--control-hover);
+
+      &::placeholder {
+        color: var(--text);
+      }
     }
 
     &:placeholder-shown:not(:focus) {
