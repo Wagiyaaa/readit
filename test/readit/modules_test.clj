@@ -38,3 +38,11 @@
     (is (< 10 (count files)))
     (testing "in src/"
       (is (empty? (mapcat #(apply violations (read-namespace %)) files))))))
+
+(deftest every-test-file-is-run
+  ;; The test runner only looks at namespaces that end in -test
+  (doseq [file (file-seq (io/file "test"))
+          :when (str/ends-with? (str file) ".clj")
+          :let [[namespace] (read-namespace file)]
+          :when (re-find #"(?m)^\(deftest" (slurp file))]
+    (is (str/ends-with? namespace "-test") (str file " is never run"))))

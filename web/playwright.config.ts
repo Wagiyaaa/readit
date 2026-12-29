@@ -1,10 +1,21 @@
+import { createHash, randomUUID } from "node:crypto";
+import { resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
-const address = `http://127.0.0.1:${process.env.E2E_PORT ?? 8090}`;
+const repo = resolve(import.meta.dirname, "..");
+
+// Each copy of the repo gets its own port, worked out from its full path
+const pathNumber = createHash("sha256").update(repo).digest().readUInt32BE();
+const port = 20000 + (pathNumber % 10000);
+const address = `http://127.0.0.1:${port}`;
+
+// Two copies could still end up on one port, so tests/ourServer.ts checks this
+process.env.E2E_RUN_ID ??= randomUUID();
 
 export default defineConfig({
   testDir: "tests",
-  forbidOnly: !!process.env.CI,
+  globalSetup: "./tests/ourServer.ts",
+  forbidOnly: true,
   fullyParallel: true,
   workers: 4,
   use: { baseURL: address, trace: "retain-on-failure" },
@@ -14,8 +25,9 @@ export default defineConfig({
   ],
   webServer: {
     command: "clojure -X:e2e-server",
-    cwd: "..",
-    url: `${address}/api/feed`,
+    cwd: repo,
+    url: `${address}/health`,
+    env: { E2E_PORT: String(port), E2E_RUN_ID: process.env.E2E_RUN_ID },
     timeout: 90_000,
   },
 });

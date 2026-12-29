@@ -7,6 +7,8 @@ the decisions that affect your task.
 
 ## Commands
 - `bin/check` runs every check. Work isn't done until it passes.
+- Each copy of the repo has its own test databases and port, worked out from its
+  path. Don't set them by hand.
 - `clojure -X:openapi`, then `npm --prefix web run api-types`, after changing
   `src/readit/api/`.
 - See `README.md` to run the app.
