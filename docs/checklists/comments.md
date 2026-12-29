@@ -5,8 +5,10 @@ Design: [0010](../decisions/0010-comment-threads.md). Rules:
 
 Tests 1 to 17 are in `test/readit/comments_test.clj`, or where it says so, in
 `ranking_test.clj` and `picking_test.clj` in `test/readit/threads/`. Test 18 is in
-`test/readit/modules_test.clj`, and 19 to 29 in `web/tests/comments.spec.ts`. Each
-must be seen failing when the code it protects is deliberately broken.
+`test/readit/modules_test.clj`, and 19 to 29 in `web/tests/comments.spec.ts`.
+
+Level: full, with one exception the owner approved on 2026-12-29: tests not yet seen
+failing by then may stay that way. The PR lists them.
 
 ## API
 A `Comment` has `id`, `parent-id` (null at the top level), `author` and `body` (both
