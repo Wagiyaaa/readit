@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import {
+  accountMenu,
   createPostThroughApi,
   emptyHotFeed,
   expect,
@@ -283,7 +284,7 @@ test("the top bar fits on a phone @phone", async ({ page }) => {
   await signUp(page);
   await page.goto(addressFor("a".repeat(200)));
   await expect(page.getByText("No posts match your search.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+  await expect(accountMenu(page)).toBeInViewport({ ratio: 1 });
   await expectNoOverflow();
   await logOut(page);
   await expectNoOverflow();

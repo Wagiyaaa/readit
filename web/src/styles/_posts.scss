@@ -1,0 +1,271 @@
+.tabs {
+  display: flex;
+  gap: 32px;
+  align-items: flex-end;
+  height: 64px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--divider);
+
+  a {
+    padding: 12px 0 7px;
+    border-bottom: 2px solid transparent;
+    color: var(--text-quiet);
+    font-weight: 600;
+
+    &:hover {
+      color: var(--text-strong);
+      text-decoration: none;
+    }
+
+    &[aria-current="page"] {
+      border-color: var(--text-menu);
+      color: var(--text-strong);
+    }
+  }
+}
+
+.posts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 4px 0;
+    border-bottom: 1px solid var(--divider);
+  }
+
+  .post:hover {
+    background: var(--post-hover);
+  }
+}
+
+.post {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 4px 16px;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+
+  h1,
+  h2 {
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+  }
+
+  h2 a {
+    color: inherit;
+
+    &:hover {
+      text-decoration: none;
+    }
+
+    // Makes the whole post clickable, while screen readers get one short link
+    &::after {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      content: "";
+    }
+  }
+}
+
+.post-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-quiet);
+  font-size: 0.75rem;
+  line-height: 1rem;
+
+  strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .picture {
+    width: 24px;
+    height: 24px;
+    font-size: 0.75rem;
+  }
+}
+
+.dot {
+  margin: 0 4px;
+}
+
+.post-body {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.post-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+
+  .post-body + & {
+    margin-top: 4px;
+  }
+
+  // Above the link that covers the whole post
+  > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  > .notice {
+    position: fixed;
+    z-index: 20;
+  }
+
+  > .problem {
+    flex-basis: 100%;
+  }
+}
+
+.votes {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--control);
+  color: var(--text-strong);
+}
+
+.vote {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+
+  .icon {
+    width: 1rem;
+    height: 1rem;
+    stroke-width: 1.7;
+  }
+
+  &:hover {
+    background: var(--control-hover);
+  }
+}
+
+.score {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+}
+
+.voted-up {
+  background: var(--action);
+  color: var(--on-action);
+
+  .vote:hover {
+    background: var(--action-hover);
+  }
+}
+
+.voted-down {
+  background: var(--downvote);
+  color: var(--on-action);
+
+  .vote:hover {
+    background: var(--downvote-hover);
+  }
+}
+
+.post-full {
+  margin-top: 15px;
+  padding-block: 8px;
+
+  h1 {
+    font-size: 1.5rem;
+    line-height: 1.875rem;
+  }
+
+  .post-meta {
+    gap: 8px;
+  }
+
+  .picture {
+    width: 32px;
+    height: 32px;
+    font-size: 1rem;
+  }
+}
+
+.post-placeholder {
+  display: grid;
+  gap: 8px;
+  height: 185px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--divider);
+  align-content: start;
+  animation: 1.2s ease-in-out infinite alternate breathe;
+
+  div {
+    border-radius: 999px;
+    background: var(--control);
+  }
+
+  .placeholder-picture {
+    width: 24px;
+    height: 24px;
+  }
+
+  .placeholder-meta {
+    width: 140px;
+    height: 12px;
+    margin: -26px 0 6px 30px;
+  }
+
+  .placeholder-title {
+    width: 70%;
+    height: 16px;
+    margin-block: 4px;
+  }
+
+  .placeholder-text {
+    height: 52px;
+    margin-block: 4px;
+    border-radius: 8px;
+  }
+
+  .placeholder-pills {
+    width: 220px;
+    height: 32px;
+    margin-top: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.5;
+  }
+}
+
+.feed-end {
+  min-height: 64px;
+  margin: 0;
+  padding: 24px 16px;
+  color: var(--text-quiet);
+  text-align: center;
+}

@@ -1,0 +1,147 @@
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 16px 0 22px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-menu);
+  text-align: left;
+
+  &:hover {
+    background: var(--post-hover);
+    color: var(--text-menu);
+    text-decoration: none;
+  }
+
+  &[aria-current="page"] {
+    background: var(--control);
+  }
+}
+
+.account-menu .menu-item {
+  border-radius: 0;
+}
+
+.side-menu {
+  position: sticky;
+  top: $header-height;
+  flex: none;
+  width: 270px;
+  height: calc(100dvh - #{$header-height});
+  border-right: 1px solid var(--outline);
+
+  &.folded {
+    width: 36px;
+  }
+
+  @media (width < #{$wide}) {
+    display: none;
+  }
+}
+
+.side-menu-links,
+.popup-menu {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  details {
+    margin-top: 12px;
+    padding-top: 14px;
+    border-top: 1px solid var(--divider);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 8px;
+    color: var(--heading-quiet);
+    letter-spacing: 0.1em;
+
+    &:hover {
+      background: var(--post-hover);
+    }
+
+    .icon {
+      stroke-width: 1.8;
+    }
+  }
+
+  details[open] summary .icon {
+    rotate: 180deg;
+  }
+}
+
+.side-menu-links {
+  height: 100%;
+  padding: 15px 23px 15px 15px;
+}
+
+// Sits on the line beside the menu
+.fold-button {
+  position: absolute;
+  top: 19px;
+  right: -16px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--heading-quiet);
+  border-radius: 50%;
+  background: var(--page);
+  color: var(--text-menu);
+
+  &:hover {
+    border-color: var(--text-strong);
+  }
+
+  .icon {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+
+.popup-menu-button {
+  @media (width >= #{$wide}) {
+    display: none;
+  }
+}
+
+.popup-menu {
+  inset: $header-height auto 0 0;
+  width: 272px;
+  max-width: 85vw;
+  height: auto;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  background: var(--page);
+  color: var(--text);
+
+  &::backdrop {
+    top: $header-height;
+    background: rgb(0 0 0 / 60%);
+  }
+
+  @media (width >= #{$wide}) {
+    display: none;
+  }
+}
+
+.popup-menu-about {
+  margin-top: 12px;
+  padding: 24px 16px 0;
+  border-top: 1px solid var(--divider);
+
+  h2 {
+    margin-bottom: 8px;
+  }
+}

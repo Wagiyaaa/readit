@@ -5,6 +5,7 @@ import { noteCommentCount } from "../commentCounts";
 import { Comments } from "../components/Comments";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { PostCard } from "../components/PostCard";
+import { PostPlaceholder } from "../components/PostPlaceholder";
 import { currentReader } from "../reader";
 import { postsLoaded, startLoading } from "../votes";
 import { NotFoundPage } from "./NotFoundPage";
@@ -34,7 +35,14 @@ function PostById({ id }: { id: number }) {
 
   if (error?.code === "not-found") return <NotFoundPage />;
   if (error) return <ErrorMessage error={error} />;
-  if (!post) return <p className="feed-end">Loading post…</p>;
+  if (!post) {
+    return (
+      <>
+        <PostPlaceholder />
+        <p className="visually-hidden">Loading post…</p>
+      </>
+    );
+  }
   return (
     <>
       <title>{`${post.title} · Readit`}</title>

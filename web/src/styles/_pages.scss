@@ -1,0 +1,49 @@
+// The pages other than the feed and a post. Their redesign comes later.
+.account-page,
+.submit-page,
+.not-found {
+  padding: 32px 16px;
+
+  h1 {
+    margin-bottom: 16px;
+    font-size: 1.5rem;
+    line-height: 1.75rem;
+  }
+}
+
+.account-page {
+  max-width: 26rem;
+  margin-inline: auto;
+
+  .btn {
+    width: 100%;
+  }
+}
+
+.not-found,
+.other-account-page {
+  text-align: center;
+}
+
+.other-account-page {
+  margin: 16px 0 0;
+}
+
+.field {
+  margin-bottom: 16px;
+}
+
+.search-title {
+  margin: 0;
+  padding: 24px 16px 16px;
+  border-bottom: 1px solid var(--divider);
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.result-pages {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 16px;
+}

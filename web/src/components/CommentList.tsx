@@ -8,6 +8,7 @@ import { useUser } from "../user";
 import type { useThread } from "../useThread";
 import { CommentForm } from "./CommentForm";
 import { ErrorMessage } from "./ErrorMessage";
+import { MinusIcon, PlusIcon } from "./icons";
 import { MoreReplies } from "./MoreReplies";
 import { VoteButtons } from "./VoteButtons";
 
@@ -61,7 +62,7 @@ function CommentItem({
   const author = deleted ? "[deleted]" : (comment.author ?? "Author unavailable");
   return (
     <li className="comment">
-      <div className="post-meta">
+      <div className="comment-meta">
         <button
           type="button"
           className="comment-toggle"
@@ -70,9 +71,10 @@ function CommentItem({
           aria-controls={contentId}
           onClick={() => setOpen(!open)}
         >
-          {open ? "−" : "+"}
+          {open ? <MinusIcon /> : <PlusIcon />}
         </button>
-        <strong>{author}</strong>{" "}
+        <strong>{author}</strong>
+        <span className="dot">•</span>
         <time
           dateTime={comment["created-at"]}
           title={new Date(comment["created-at"]).toLocaleString()}
@@ -127,13 +129,13 @@ function CommentActions({
         <VoteButtons kind="comment" item={comment} />
         <button
           type="button"
-          className="btn btn-sm btn-link px-0"
+          className="text-button"
           onClick={() => (user === null ? navigate(loginPath) : setReplying(true))}
         >
           Reply
         </button>
         {mine && (
-          <button type="button" className="btn btn-sm btn-link px-0" onClick={remove}>
+          <button type="button" className="text-button" onClick={remove}>
             Delete
           </button>
         )}

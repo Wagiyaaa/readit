@@ -37,9 +37,9 @@ export function AccountPage({ mode }: { mode: "login" | "signup" }) {
 
   if (user) return <Navigate to={safePath(params.get("next"))} replace />;
   return (
-    <div className="panel narrow">
+    <div className="account-page">
       <title>{`${title} · Readit`}</title>
-      <h1 className="h4 mb-3">{title}</h1>
+      <h1>{title}</h1>
       <form onSubmit={submit}>
         {!error?.fields && <ErrorMessage error={error} />}
         <Field
@@ -61,11 +61,11 @@ export function AccountPage({ mode }: { mode: "login" | "signup" }) {
           hint={signingUp ? "At least 12 characters" : undefined}
           problems={error?.fields?.password}
         />
-        <button type="submit" className="btn btn-primary w-100" disabled={sending}>
+        <button type="submit" className="btn btn-primary" disabled={sending}>
           {title}
         </button>
       </form>
-      <p className="mt-3 mb-0 text-center small">
+      <p className="other-account-page">
         {signingUp ? "Already have an account? " : "New to Readit? "}
         <Link to={(signingUp ? "/login" : "/signup") + query}>
           {signingUp ? "Log in" : "Sign up"}
