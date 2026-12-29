@@ -4,7 +4,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]))
 
-(def modules #{"identity" "communities" "content" "voting" "feed"})
+(def modules #{"identity" "communities" "content" "voting" "feed" "outbox" "search"})
 
 (defn private-module
   "The module that `namespace` is a private part of, or nil. For example,
@@ -41,7 +41,7 @@
 
 (def test-helpers
   "Files among the tests that hold no tests themselves."
-  #{"test_db.clj" "test_http.clj" "e2e_server.clj" "helpers.ts" "ourServer.ts"})
+  #{"test_db.clj" "test_http.clj" "test_elastic.clj" "e2e_server.clj" "helpers.ts" "ourServer.ts"})
 
 (defn unexpected-files
   "The test runners skip files whose names don't end as they expect."

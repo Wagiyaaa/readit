@@ -6,6 +6,7 @@
             [clojure.tools.logging :as log]
             [integrant.core :as ig]
             [readit.db :as db]
+            [readit.search :as search]
             [readit.voting :as voting]
             [readit.web.app :as app]
             [ring.adapter.jetty :as jetty]))
@@ -26,7 +27,14 @@
   []
   {::pool {:url (env "DATABASE_URL"
                      "jdbc:postgresql://127.0.0.1:5433/readit?user=readit&password=readit")}
+   ::elastic {:url (env "ELASTICSEARCH_URL" "http://127.0.0.1:9200")
+              ;; Each database needs its own
+              :alias (env "SEARCH_INDEX" "readit")}
+   ::search-worker {:pool (ig/ref ::pool)
+                    :elastic (ig/ref ::elastic)
+                    :waits {}}
    ::app {:pool (ig/ref ::pool)
+          :elastic (ig/ref ::elastic)
           :secure-cookies? (= "true" (env "SECURE_COOKIES" "false"))
           :version (version)}
    ::server {:app (ig/ref ::app)
@@ -37,6 +45,18 @@
 
 (defmethod ig/halt-key! ::pool [_ pool]
   (db/disconnect! pool))
+
+(defmethod ig/init-key ::elastic [_ options]
+  (search/connect options))
+
+(defmethod ig/halt-key! ::elastic [_ elastic]
+  (search/disconnect! elastic))
+
+(defmethod ig/init-key ::search-worker [_ {:keys [pool elastic waits]}]
+  (search/start-worker! (db/with-options pool) elastic waits))
+
+(defmethod ig/halt-key! ::search-worker [_ worker]
+  (search/stop-worker! worker))
 
 (defmethod ig/init-key ::app [_ {:keys [pool] :as options}]
   (app/app (assoc options :db (db/with-options pool))))
@@ -54,6 +74,15 @@
     (println "Corrected" (voting/recount! (db/with-options (::pool system))) "scores")
     (ig/halt! system)))
 
+(defn rebuild-search!
+  "Makes the search index again from the posts in Postgres."
+  []
+  (let [system (ig/init (config) [::pool ::elastic])]
+    (try
+      (search/rebuild! (db/with-options (::pool system)) (::elastic system))
+      (println "Search is up to date")
+      (finally (ig/halt! system)))))
+
 (defn start! []
   (let [system (ig/init (config))]
     (.addShutdownHook (Runtime/getRuntime) (Thread. #(ig/halt! system)))
@@ -64,5 +93,6 @@
   (case command
     nil (start!)
     "recount-scores" (recount-scores!)
+    "rebuild-search" (rebuild-search!)
     (do (println "Unknown command:" command)
         (System/exit 1))))

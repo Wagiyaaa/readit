@@ -3,10 +3,12 @@
   (:require [integrant.core :as ig]
             [next.jdbc :as jdbc]
             [readit.main :as main]
+            [readit.search :as search]
             [readit.test-db :as test-db]))
 
 (def database (test-db/database-name "readit_e2e"))
-(def port (parse-long (System/getenv "E2E_PORT")))
+(def port (some-> (System/getenv "E2E_PORT") parse-long))
+(def search-alias database)
 
 (defn- add-data! [pool]
   ;; Nobody can log in as this user, because the hash matches no password
@@ -20,8 +22,11 @@
 
 (defn start! [_]
   (test-db/create-database! database)
+  (test-db/delete-search-indexes!
+   (search/connect {:url test-db/elastic-url :alias search-alias}))
   (let [config (-> (main/config)
                    (assoc-in [::main/pool :url] (test-db/url database))
+                   (assoc-in [::main/elastic :alias] search-alias)
                    (assoc-in [::main/server :port] port)
                    ;; Lets the browser tests confirm that this server is theirs
                    (assoc-in [::main/app :version] (System/getenv "E2E_RUN_ID")))

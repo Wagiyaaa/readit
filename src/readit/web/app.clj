@@ -19,7 +19,7 @@
    (muuntaja/select-formats muuntaja/default-options ["application/json"])))
 
 (defn app
-  "`context` has :db, :secure-cookies? and :version."
+  "`context` has :db, :elastic, :secure-cookies? and :version."
   [{:keys [db version] :as context}]
   (ring/ring-handler
    (ring/router

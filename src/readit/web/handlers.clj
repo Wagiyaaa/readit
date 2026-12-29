@@ -4,6 +4,7 @@
             [readit.content :as content]
             [readit.feed :as feed]
             [readit.identity :as identity]
+            [readit.search :as search]
             [readit.voting :as voting]
             [readit.web.responses :as responses]
             [readit.web.session :as session]))
@@ -66,8 +67,14 @@
       (responses/ok page)
       (responses/invalid {"cursor" ["Not a valid cursor for this sort."]}))))
 
+(defn search-posts [{:keys [db elastic]}]
+  (fn [{:keys [user] {:keys [query]} :parameters}]
+    (if-let [page (search/page db elastic (:id user) (merge {:page 1} query))]
+      (responses/ok page)
+      responses/search-unavailable)))
+
 (defn handlers
-  "`context` has :db and :secure-cookies?."
+  "`context` has :db, :elastic and :secure-cookies?."
   [context]
   {:create-user (create-user context)
    :log-in (log-in context)
@@ -77,4 +84,5 @@
    :get-post (get-post context)
    :vote (session/needs-login (vote context))
    :list-communities (list-communities context)
-   :get-feed (get-feed context)})
+   :get-feed (get-feed context)
+   :search (search-posts context)})

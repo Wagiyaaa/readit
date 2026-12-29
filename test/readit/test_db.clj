@@ -1,8 +1,10 @@
 (ns readit.test-db
-  "A separate, real Postgres database for tests."
+  "A separate, real Postgres database and search index for tests."
   (:require [clojure.java.io :as io]
             [next.jdbc :as jdbc]
-            [readit.db :as db]))
+            [readit.db :as db]
+            [readit.search :as search]
+            [readit.search.index :as index]))
 
 (def server-url
   (or (System/getenv "TEST_DATABASE_SERVER") "jdbc:postgresql://127.0.0.1:5433/"))
@@ -30,6 +32,20 @@
 (defn connection []
   (db/with-options @pool))
 
+(def elastic-url
+  (or (System/getenv "ELASTICSEARCH_URL") "http://127.0.0.1:9200"))
+
+(def elastic
+  "Search for backend tests. Each copy's alias is named like its database."
+  (search/connect {:url elastic-url :alias (database-name "readit_test")}))
+
+(defn delete-search-indexes!
+  "Deletes only the indexes of this alias. Throws if one is left."
+  [elastic]
+  (run! #(index/delete! elastic (:name %)) (index/list-indexes elastic))
+  (when-let [left (seq (index/list-indexes elastic))]
+    (throw (ex-info "Search didn't start from nothing" {:left left}))))
+
 (defn count-queries
   "How many queries run while calling `f`."
   [f]
@@ -41,7 +57,9 @@
     @queries))
 
 (defn empty-tables
-  "Use as a fixture, so every test starts without users or posts."
+  "Use as a fixture, so every test starts without users, posts or a search index.
+  An old index would match new posts, because ids start from 1 again."
   [test]
-  (jdbc/execute-one! @pool ["truncate users, sessions, posts, votes restart identity"])
+  (jdbc/execute-one! @pool ["truncate users, sessions, posts, votes, outbox restart identity"])
+  (delete-search-indexes! elastic)
   (test))

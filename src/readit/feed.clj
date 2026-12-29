@@ -32,10 +32,14 @@
                  :my-vote (get votes (:id post) "none")
                  :created-at (str (:created-at post)))))))
 
-(defn show-post
-  "`reader-id` is nil when nobody is logged in."
-  [db reader-id post]
-  (first (add-extras db reader-id [post])))
+(defn show-posts
+  "Prepares `posts` to show, in the same order. `reader-id` is nil when nobody is
+  logged in."
+  [db reader-id posts]
+  (vec (add-extras db reader-id posts)))
+
+(defn show-post [db reader-id post]
+  (first (show-posts db reader-id [post])))
 
 (defn page
   "One page of the feed, or nil if `cursor-text` isn't valid."
@@ -45,6 +49,6 @@
       ;; One extra post tells us whether there is another page
       (let [found (content/list-posts db {:sort sort :after after :limit (inc page-size)})
             posts (take page-size found)]
-        {:posts (vec (add-extras db reader-id posts))
+        {:posts (show-posts db reader-id posts)
          :next-cursor (when (> (count found) page-size)
                         (cursor/encode sort (last posts)))}))))
