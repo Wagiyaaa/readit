@@ -287,13 +287,14 @@ for (const size of [
     await link.click();
     await slow.arrived();
     await expect(page.locator(".comment-placeholder").first()).toBeAttached();
-    await page.mouse.move(200, 400);
+    const scrolled = () => page.evaluate(() => window.scrollY);
+    const landed = await scrolled();
+    await page.mouse.move(size.width / 2, 400); // over the page, not the menu
     await page.mouse.wheel(0, -250);
-    await page.waitForTimeout(300);
-    const before = await page.evaluate(() => window.scrollY);
+    await expect.poll(scrolled).toBe(landed - 250);
     await slow.release();
     await expect(own(page, "Number 20")).toBeAttached();
-    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    expect(await scrolled()).toBe(landed - 250);
   });
 }
 
