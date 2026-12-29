@@ -55,6 +55,8 @@ jobs:
             ~/.m2/repository
             ~/.gitlibs
           key: clojure-${{ matrix.name }}-${{ hashFiles('deps.edn') }}
+          # After a change, start from the last cache and fetch only what's new
+          restore-keys: clojure-${{ matrix.name }}-
       - run: ${{ matrix.command }}
 
   web:
@@ -96,6 +98,8 @@ jobs:
             ~/.m2/repository
             ~/.gitlibs
           key: clojure-web-${{ hashFiles('deps.edn') }}
+          # After a change, start from the last cache and fetch only what's new
+          restore-keys: clojure-web-
       - run: npm ci
       - name: Check that the API types are up to date
         run: npm run api-types && git diff --exit-code src/api-types.d.ts
