@@ -1,0 +1,11 @@
+#!/bin/sh
+# Creates the SSH keys for the stand-in server. They stay out of Git.
+set -eu
+cd "$(dirname "$0")"
+if [ -d .keys ]; then echo "deploy/.keys already exists"; exit 0; fi
+umask 077
+mkdir .keys
+ssh-keygen -q -t ecdsa -m PEM -N "" -C readit-deploy -f .keys/deploy_key
+ssh-keygen -q -t ecdsa -m PEM -N "" -C readit-host -f .keys/host_key
+echo "server $(cut -d' ' -f1,2 .keys/host_key.pub)" >.keys/known_hosts
+echo "Created deploy/.keys"

@@ -59,7 +59,36 @@ services:
       timeout: 3s
       retries: 20
 
+  # Stands in for an Azure VM. Only started for deploys; see docs/deploy.md.
+  server:
+    profiles: ["deploy"]
+    build: deploy/server
+    init: true
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - "./deploy/.keys:/run/keys:ro"
+      - "server-data:/srv/readit"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/22"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  # Runs Capistrano: docker compose run --rm cap local deploy
+  cap:
+    profiles: ["deploy"]
+    build: deploy
+    depends_on:
+      server: { condition: service_healthy }
+    volumes:
+      - "./deploy:/deploy:ro"
+      - "./deploy/.keys:/keys:ro"
+      - "./target:/target:ro"
+    mem_limit: 256m
+
 volumes:
+  server-data:
   postgres-data:
   elasticsearch-data:
   azurite-data:
