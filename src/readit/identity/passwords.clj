@@ -10,6 +10,14 @@
 
 (def unknown-user-hash (delay (hash-password "nobody has this password")))
 
+(def unusable-hash
+  "For people nobody can log in as. It has the form of a real hash, so checking it
+  works and takes the usual time, but no password is known to give all zeros."
+  (format "argon2id$%s$%s$%s$%s$%s"
+          (apply str (repeat 32 "0"))
+          (:memory settings) (:iterations settings) (:parallelism settings)
+          (apply str (repeat 64 "0"))))
+
 (defn correct?
   "`password-hash` is nil when the user doesn't exist. We check a password
   anyway, so the response time doesn't reveal which usernames are taken."

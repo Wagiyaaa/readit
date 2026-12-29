@@ -147,3 +147,29 @@ Elasticsearch fails:
 ```clojure
 (some #(= :fault (handle-row! %)) rows)
 ```
+
+## Random, but always the same (`src/readit/test_data/chance.clj`)
+
+`hash` turns any value into a whole number. Equal values give the same number, on every
+computer, and slightly different values give very different ones. The test data uses this
+instead of `rand`. Each choice has a name, and the name decides:
+
+```clojure
+(chance/number [:liked 12])            ;=> always the same number from 0 to 1
+(chance/pick ["rye" "spelt"] [:flour 12]) ;=> always the same flour
+```
+
+So the same command makes the same site each time, and post 12 stays the same whichever
+posts were made before it.
+
+## Adding up without keeping everything (`src/readit/test_data.clj`)
+
+`transduce` takes items one at a time, changes each, and combines the results. Nothing
+else is kept, so thousands of posts need no more memory than one:
+
+```clojure
+(transduce (map count) + 0 ["one" "three"]) ;=> 8
+```
+
+`completing` is needed when the combining function, such as `(partial merge-with +)`,
+wasn't written for `transduce`, which calls it once more at the end.
