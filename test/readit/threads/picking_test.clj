@@ -129,11 +129,13 @@
 
 (defn follow-everything
   "Asks for the first answer and then for everything hidden, as the page does.
-  `ask` takes a parent and a skip. Returns the ids in the order they came."
+  `ask` takes a parent and a skip. Returns the ids in the order they came. Gives up
+  after 2,000 questions, because wrong counts could keep it asking forever."
   [ask]
   (loop [questions [[nil 0]]
+         asked 0
          seen []]
-    (if (empty? questions)
+    (if (or (empty? questions) (= 2000 asked))
       seen
       (let [[parent skip] (first questions)
             {:keys [comments hidden]} (ask parent skip)
@@ -144,6 +146,7 @@
             the-rest (when (pos? hidden)
                        [[parent (+ skip (get direct-replies parent 0))]])]
         (recur (vec (concat (rest questions) below-shown the-rest))
+               (inc asked)
                (into seen (map :id) comments))))))
 
 (defspec following-everything-finds-each-comment-once 100
