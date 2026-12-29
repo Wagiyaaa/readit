@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Runs every check. Exits 0 only if all of them pass.
+# Needs Postgres (docker compose up -d --wait postgres).
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+exec 9>"$(git rev-parse --absolute-git-dir)/check.lock"
+flock -n 9 || { echo "NOT DONE: bin/check is already running in this copy"; exit 1; }
+
+# Changes whenever the code does
+fingerprint() {
+  { git rev-parse HEAD; git status --porcelain; git diff HEAD
+    git ls-files -z --others --exclude-standard | xargs -0r sha256sum; } | sha256sum
+}
+commit=$(git rev-parse --short HEAD)
+changes=$(git status --porcelain)
+before=$(fingerprint)
+
+logs=$(mktemp -d)
+trap 'rm -rf "$logs"' EXIT
+
+run() { # run <name> <command...>
+  local name=$1
+  shift
+  if "$@" >"$logs/$name.log" 2>&1; then
+    echo pass >"$logs/$name.result"
+  else
+    echo FAIL >"$logs/$name.result"
+    return 1
+  fi
+}
+
+api_types() {
+  npm --prefix web exec -- openapi-typescript docs/openapi.json -o "$logs/api-types.d.ts" &&
+    diff "$logs/api-types.d.ts" web/src/api-types.d.ts
+}
+
+browser_tests() {
+  bin/e2e | tee "$logs/e2e.log" &&
+    ! grep -E '^ +[0-9]+ (skipped|flaky|did not run)' "$logs/e2e.log"
+}
+
+# Start from exactly the libraries in package-lock.json
+if ! run install npm --prefix web ci; then
+  cat "$logs/install.log"
+  echo "NOT DONE: npm ci failed"
+  exit 1
+fi
+
+checks=(backend-tests lint format api-types web-check browser-tests)
+run backend-tests clojure -X:test &
+{ run lint clojure -M:lint; run format clojure -M:fmt check; } &
+{ run api-types api_types; run web-check npm --prefix web run check; run browser-tests browser_tests; } &
+wait
+
+failed=0
+for check in "${checks[@]}"; do
+  result=$(cat "$logs/$check.result" 2>/dev/null || echo "DID NOT RUN")
+  printf '%-14s %s\n' "$check" "$result"
+  if [ "$result" != pass ]; then
+    failed=1
+    echo "--- $check, last 40 lines"
+    tail -n 40 "$logs/$check.log" 2>/dev/null
+    echo "---"
+  fi
+done
+grep -hE '^Ran [0-9]+ tests' "$logs/backend-tests.log"
+grep -hE '^ +[0-9]+ (passed|failed|skipped|flaky)' "$logs/browser-tests.log"
+
+echo "commit $commit"
+if [ "$before" != "$(fingerprint)" ]; then
+  echo "NOT DONE: the code changed while the checks ran"
+  exit 1
+elif [ $failed != 0 ]; then
+  echo "NOT DONE: some checks did not pass"
+  exit 1
+elif [ -n "$changes" ]; then
+  echo "Checks passed, but NOT DONE: there are uncommitted changes"
+else
+  echo "ALL CHECKS PASSED"
+fi

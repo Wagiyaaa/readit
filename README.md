@@ -26,13 +26,12 @@ It serves the page at http://localhost:5173 and updates it as you edit.
 ## Check it
 
 ```
+bin/check                      # everything below, in one go
 clojure -X:test                # backend tests; need Postgres
 clojure -M:lint
 clojure -M:fmt check
-cd web
-npm run check                  # lint, formatting and types
-PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install --only-shell chromium   # once
-npm run build && PLAYWRIGHT_BROWSERS_PATH=0 npm run e2e                   # browser tests
+npm --prefix web run check     # lint, formatting and types
+bin/e2e                        # browser tests
 ```
 
 After changing the API, run `clojure -X:openapi`, then `npm run api-types` in

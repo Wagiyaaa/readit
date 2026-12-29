@@ -5,10 +5,10 @@
             [readit.main :as main]
             [readit.test-db :as test-db]))
 
-(def database "readit_e2e")
+(def database (test-db/database-name "readit_e2e"))
+(def port (parse-long (System/getenv "E2E_PORT")))
 
-(defn- reset-data! [pool]
-  (jdbc/execute-one! pool ["truncate users, sessions, posts restart identity"])
+(defn- add-data! [pool]
   ;; Nobody can log in as this user, because the hash matches no password
   (jdbc/execute-one! pool ["insert into users (username, password_hash)
                             values ('seed_user', 'none')"])
@@ -22,7 +22,9 @@
   (test-db/create-database! database)
   (let [config (-> (main/config)
                    (assoc-in [::main/pool :url] (test-db/url database))
-                   (assoc-in [::main/server :port] 8090))
+                   (assoc-in [::main/server :port] port)
+                   ;; Lets the browser tests confirm that this server is theirs
+                   (assoc-in [::main/app :version] (System/getenv "E2E_RUN_ID")))
         pool (::main/pool (ig/init config))]
-    (reset-data! pool)
+    (add-data! pool)
     @(promise)))

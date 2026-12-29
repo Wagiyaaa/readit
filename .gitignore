@@ -3,9 +3,10 @@
 .clj-kondo/.cache/
 .lsp/
 .calva/
-target/
+/target/
 node_modules/
 .env
 deploy/.keys/
+.playwright/
 web/test-results/
 web/playwright-report/
