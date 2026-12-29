@@ -19,11 +19,14 @@ find out whether it fails, not to confirm that it works.
   and say what you didn't reach. The lead may set another limit.
 - **Try to make it fail,** through the real page or real requests where you can. Write
   down what you ran and what happened.
+- Use the level written in the checklist, and any exception the owner approved there.
+  If there is none, or you are unsure, it is full.
 - **Full level** (logins, permissions, votes, one person seeing another's data, and
   anything that could lose data): also break the code on purpose, in a form that still
   runs, to see whether its test notices.
 - **Light level** (pages and styling): don't break the code on purpose.
-- If you are only checking changes made after an earlier review, look at just those.
+- If you are only checking changes made after an earlier review, look at those and, at
+  the full level, whatever they could affect.
 
 ## What stops a merge
 Only a serious bug:
@@ -44,6 +47,10 @@ separately, so the lead can make it a GitHub issue.
   from it, on port 8080.
 - Don't touch the `readit` database, or stop programs, containers or services you
   didn't start.
+- `clojure -M:run` and its commands use the `readit` database, its search index and
+  port 8080 unless told otherwise. To run the app, set `DATABASE_URL` to a new database
+  of your own, `PORT` to a free port and `SEARCH_INDEX` to a name of your own. Or use
+  `bin/e2e`, which has its own.
 - Memory is tight. Run only one `bin/check`, `bin/e2e` or app at a time, and use the
   lead's lock file if they give you one.
 - When finished, remove your copy, and the databases and search indexes it made. Delete
@@ -52,7 +59,9 @@ separately, so the lead can make it a GitHub issue.
 
 ## Your report
 1. The exact commit.
-2. The verdict: **NO SERIOUS BUGS** or **SERIOUS BUGS FOUND**.
+2. The verdict: **NO SERIOUS BUGS** or **SERIOUS BUGS FOUND**. At the full level, if you
+   didn't reach something risky, say so right beside it. The lead then has that part
+   reviewed before the merge.
 3. Serious bugs, each with the steps and the output that shows it.
 4. Smaller problems, one or two lines each, ready to become GitHub issues.
 5. What you ran, and what you didn't check.
