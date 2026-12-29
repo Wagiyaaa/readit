@@ -35,8 +35,7 @@ clojure -M:lint
 clojure -M:fmt check
 cd web
 npm run check                  # lint, formatting and types
-PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install --only-shell chromium   # once
-npm run build && PLAYWRIGHT_BROWSERS_PATH=0 npm run e2e                   # browser tests
+npm run build && npm run e2e   # browser tests; run bin/check once first
 ```
 
 After changing the API, run `clojure -X:openapi`, then `npm run api-types` in

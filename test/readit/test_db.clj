@@ -1,24 +1,27 @@
 (ns readit.test-db
   "A separate, real Postgres database for tests."
-  (:require [next.jdbc :as jdbc]
+  (:require [clojure.java.io :as io]
+            [next.jdbc :as jdbc]
             [readit.db :as db]))
 
 (def server-url
   (or (System/getenv "TEST_DATABASE_SERVER") "jdbc:postgresql://127.0.0.1:5433/"))
 
 (defn database-name
-  "Each copy of the repo sets its own TEST_SUFFIX, so that agents working side
-  by side don't share data. See bin/check."
+  "Each copy of the repo gets its own databases, named after its full path, so
+  that agents working side by side don't share data."
   [base]
-  (str base (System/getenv "TEST_SUFFIX")))
+  (format "%s_%08x" base (hash (.getCanonicalPath (io/file ".")))))
 
 (defn url [database]
   (str server-url database "?user=readit&password=readit"))
 
-(defn create-database! [database]
+(defn create-database!
+  "Starts from nothing every time, so an edited migration runs again."
+  [database]
   (let [admin (jdbc/get-datasource (url "readit"))]
-    (when-not (jdbc/execute-one! admin ["select 1 from pg_database where datname = ?" database])
-      (jdbc/execute-one! admin [(str "create database " database)]))))
+    (jdbc/execute-one! admin [(str "drop database if exists " database " with (force)")])
+    (jdbc/execute-one! admin [(str "create database " database)])))
 
 (def ^:private pool
   (delay (create-database! (database-name "readit_test"))

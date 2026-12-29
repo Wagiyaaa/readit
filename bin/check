@@ -4,13 +4,21 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-# Give each copy of the repo its own test databases and port
-name=$(basename "$PWD" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' '_')
-if [ "$name" != readit ]; then
-  export TEST_SUFFIX=${TEST_SUFFIX:-_$name}
-  export E2E_PORT=${E2E_PORT:-$((8100 + $(printf %s "$name" | cksum | cut -d' ' -f1) % 800))}
-fi
-export PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-0}
+exec 9>"$(git rev-parse --absolute-git-dir)/check.lock"
+flock -n 9 || { echo "NOT DONE: bin/check is already running in this copy"; exit 1; }
+
+# Test browsers are large, so all copies share one download
+common=$(git rev-parse --path-format=absolute --git-common-dir)
+export PLAYWRIGHT_BROWSERS_PATH=$(dirname "$common")/.playwright
+
+# Changes whenever the code does
+fingerprint() {
+  { git rev-parse HEAD; git status --porcelain; git diff HEAD
+    git ls-files -z --others --exclude-standard | xargs -0r sha256sum; } | sha256sum
+}
+commit=$(git rev-parse --short HEAD)
+changes=$(git status --porcelain)
+before=$(fingerprint)
 
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
@@ -32,10 +40,17 @@ api_types() {
 }
 
 browser_tests() {
-  cd web && npm run build && npx playwright install --only-shell chromium && npm run e2e
+  cd web && npm run build && npx playwright install --only-shell chromium &&
+    npm run e2e | tee "$logs/e2e.log" &&
+    ! grep -E '^ +[0-9]+ (skipped|flaky|did not run)' "$logs/e2e.log"
 }
 
-[ -d web/node_modules ] || run install npm --prefix web ci || { cat "$logs/install.log"; exit 1; }
+# Install again whenever the list of libraries changed
+libraries=$(cat web/package.json web/package-lock.json | sha256sum)
+if [ "$(cat web/node_modules/.libraries 2>/dev/null)" != "$libraries" ]; then
+  run install npm --prefix web ci || { cat "$logs/install.log"; echo "NOT DONE: npm ci failed"; exit 1; }
+  echo "$libraries" >web/node_modules/.libraries
+fi
 
 checks=(backend-tests lint format api-types web-check browser-tests)
 run backend-tests clojure -X:test &
@@ -57,7 +72,15 @@ done
 grep -hE '^Ran [0-9]+ tests' "$logs/backend-tests.log"
 grep -hE '^ +[0-9]+ (passed|failed|skipped|flaky)' "$logs/browser-tests.log"
 
-changes=$(git status --porcelain)
-echo "commit $(git rev-parse --short HEAD)${changes:+ plus uncommitted changes}"
-[ $failed = 0 ] && echo "ALL CHECKS PASSED" || echo "NOT DONE: some checks did not pass"
-exit $failed
+echo "commit $commit"
+if [ "$before" != "$(fingerprint)" ]; then
+  echo "NOT DONE: the code changed while the checks ran"
+  exit 1
+elif [ $failed != 0 ]; then
+  echo "NOT DONE: some checks did not pass"
+  exit 1
+elif [ -n "$changes" ]; then
+  echo "Checks passed, but NOT DONE: there are uncommitted changes"
+else
+  echo "ALL CHECKS PASSED"
+fi
