@@ -10,7 +10,8 @@ const accountPages = ["/login", "/signup"];
 
 export function Layout() {
   const { user } = useUser();
-  const askToSignUp = user === null && !accountPages.includes(useLocation().pathname);
+  const { pathname } = useLocation();
+  const askToSignUp = user === null && !accountPages.includes(pathname);
   return (
     <>
       <Header />

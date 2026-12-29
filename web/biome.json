@@ -5,6 +5,7 @@
   "formatter": { "indentStyle": "space", "lineWidth": 90 },
   "linter": {
     "rules": {
+      "correctness": { "useHookAtTopLevel": "error" },
       "style": { "noDescendingSpecificity": "off" },
       "suspicious": { "noSkippedTests": "error", "noFocusedTests": "error" }
     }
