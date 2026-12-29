@@ -41,11 +41,13 @@
     @queries))
 
 (defn at-once
-  "Runs every function at the same moment and returns their results."
+  "Runs every function at the same moment and returns their results. If one fails, it
+  still waits for the others, so that none is running when the next test starts."
   [functions]
   (let [start (promise)
         results (mapv (fn [f] (future @start (f))) functions)]
     (deliver start true)
+    (run! #(try (deref %) (catch Exception _)) results)
     (mapv deref results)))
 
 (defn add-users!

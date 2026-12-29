@@ -395,22 +395,38 @@
         (write! user post comment-id)
         (recur (inc n))))))
 
-(deftest recounting-while-people-vote-and-comment
-  (let [post (add-post!)
-        users (add-users! 6)
-        finished? (atom false)
-        ;; Nobody stops before the last recount ends, because a recount after that
-        ;; would repair any damage done by the earlier ones
+(defn- spoil-every-total!
+  "Gives a recount something to correct, so that it also has to change rows."
+  []
+  (db/query (test-db/connection)
+            {:update :comments :set {:upvotes [:+ :upvotes 5]}})
+  (db/query (test-db/connection)
+            {:update :posts :set {:score [:+ :score 5]
+                                  :comment-count [:+ :comment-count 5]}}))
+
+(defn- recount-while-busy!
+  "Nobody stops before the recount ends. Returns how many comments were written."
+  [post users]
+  (let [finished? (atom false)
         recount (fn []
                   (try
-                    (dotimes [_ 4] (main/recount! (test-db/connection)))
-                    (finally (reset! finished? true))))]
+                    (main/recount! (test-db/connection))
+                    (finally (reset! finished? true))))
+        busy-people (for [user users] #(be-busy user post finished?))]
+    (reduce + (rest (at-once (cons recount busy-people))))))
+
+(deftest recounting-while-people-vote-and-comment
+  (let [post (add-post!)
+        users (add-users! 6)]
     (dotimes [_ 3] (write! (first users) post nil))
     (with-redefs [content/correct-scores! (slowly content/correct-scores!)
                   comments/correct-votes! (slowly comments/correct-votes!)
                   content/correct-comment-counts! (slowly content/correct-comment-counts!)]
-      (let [[_ & written] (at-once (cons recount
-                                         (for [user users] #(be-busy user post finished?))))]
-        (is (every? pos? written))
-        (is (= (reduce + 3 written) (count (rows :comments))))))
-    (is (empty? (wrong-totals)))))
+      ;; Checked after every round, because the next recount would repair any damage
+      (dotimes [_ 5]
+        (spoil-every-total!)
+        (let [before (count (rows :comments))
+              written (recount-while-busy! post users)]
+          (is (pos? written))
+          (is (= (+ before written) (count (rows :comments))))
+          (is (empty? (wrong-totals))))))))
