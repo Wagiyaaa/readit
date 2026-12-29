@@ -1,0 +1,17 @@
+#!/bin/sh
+# Usage: readit-app restart
+# Does the small part of systemd's job that this container needs.
+set -eu
+[ "${1:-}" = restart ] || { echo "usage: readit-app restart" >&2; exit 2; }
+
+shared=/srv/readit/shared
+running() { pgrep -u "$(id -u)" -f 'java .*-jar readit.jar' >/dev/null; }
+
+if running; then
+  pkill -u "$(id -u)" -f 'java .*-jar readit.jar'
+  for _ in $(seq 50); do running || break; sleep 0.1; done
+  if running; then echo "the old version did not stop" >&2; exit 1; fi
+fi
+
+cd /srv/readit/current
+nohup setsid java -Xmx256m -jar readit.jar >>"$shared/readit.log" 2>&1 </dev/null &

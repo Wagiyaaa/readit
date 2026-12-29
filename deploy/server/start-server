@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs as root when the container starts. The mounted keys are copied because
+# sshd insists on strict ownership and permissions.
+set -eu
+install -m 600 /run/keys/host_key /etc/ssh/host_key
+install -m 644 /run/keys/deploy_key.pub /etc/ssh/deploy_key.pub
+if [ -e /srv/readit/current/readit.jar ]; then
+  su deploy -c "readit-app restart"
+fi
+exec /usr/sbin/sshd -D -e

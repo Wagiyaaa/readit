@@ -1,0 +1,5 @@
+require "capistrano/setup"
+require "capistrano/deploy"
+require_relative "lib/capistrano/jar"
+install_plugin Capistrano::Jar
+Dir.glob("lib/capistrano/tasks/*.rake").each { |file| import file }

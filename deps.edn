@@ -4,7 +4,8 @@
         metosin/reitit-ring {:mvn/version "0.11.0"}    ; match requests to handlers
         metosin/reitit-malli {:mvn/version "0.11.0"}   ; use Malli schemas in routes
         fi.metosin/reitit-openapi {:mvn/version "0.11.0"} ; API docs from routes
-        metosin/jsonista {:mvn/version "1.1.1"}}       ; read and write JSON
+        metosin/jsonista {:mvn/version "1.1.1"}        ; read and write JSON
+        ring/ring-jetty-adapter {:mvn/version "1.15.6"}} ; the web server
  :aliases
  {;; clj -A:dev  -> REPL with the primer's sample data available
   :dev {:extra-paths ["dev" "test"]}
@@ -15,9 +16,16 @@
          :exec-fn cognitect.test-runner.api/test}
   ;; clojure -X:openapi  -> regenerate docs/openapi.json from the routes
   :openapi {:exec-fn readit.api.openapi/write!}
+  ;; clojure -T:build jar  -> build target/readit.jar
+  :build {:deps {io.github.clojure/tools.build {:mvn/version "0.10.14"}}
+          :ns-default build}
+  ;; clojure -X:azurite-trial  -> check file storage; needs Azurite running
+  :azurite-trial {:extra-paths ["dev"]
+                  :extra-deps {com.azure/azure-storage-blob {:mvn/version "12.37.3"}}
+                  :exec-fn azurite-trial/check-storage}
   ;; clojure -M:lint  -> find likely mistakes
   :lint {:replace-deps {clj-kondo/clj-kondo {:mvn/version "2026.12.07"}}
-         :main-opts ["-m" "clj-kondo.main" "--lint" "src" "test" "dev"]}
+         :main-opts ["-m" "clj-kondo.main" "--lint" "src" "test" "dev" "build.clj"]}
   ;; clojure -M:fmt check  -> report formatting problems; "fix" corrects them
   :fmt {:replace-deps {dev.weavejester/cljfmt {:mvn/version "0.16.6"}}
         :main-opts ["-m" "cljfmt.main"]}}}
