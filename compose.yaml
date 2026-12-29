@@ -64,6 +64,8 @@ services:
     profiles: ["deploy"]
     build: deploy/server
     init: true
+    depends_on:
+      postgres: { condition: service_healthy }
     ports: ["127.0.0.1:8080:8080"]
     volumes:
       - "./deploy/.keys:/run/keys:ro"

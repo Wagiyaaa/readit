@@ -1,0 +1,1 @@
+{:lint-as {next.jdbc/with-transaction+options clojure.core/let}}

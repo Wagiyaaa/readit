@@ -42,3 +42,33 @@ uses the same data to match requests, check them against the schemas and generat
 
 A map can be called like a function, so `(handlers :create-user)` looks up that
 key. The spec generator passes a function instead, and the same code works.
+
+## SQL as data (`src/readit/communities.clj`)
+
+HoneySQL turns a map into SQL, with values kept separate from the query text, so
+user input can't change what the query does:
+
+```clojure
+{:select [:id :name] :from [:communities] :where [:= :id 1]}
+;; becomes ["SELECT id, name FROM communities WHERE id = ?" 1]
+```
+
+## Middleware (`src/readit/web/session.clj`)
+
+Middleware is a function that takes a handler and returns a new handler that does
+something extra. `needs-login` answers 401 itself, or passes the request on:
+
+```clojure
+(defn needs-login [handler]
+  (fn [request]
+    (if (:user request)
+      (handler request)
+      responses/not-logged-in)))
+```
+
+`src/readit/web/app.clj` lists the middleware every request passes through.
+
+## Starting the parts in order (`src/readit/main.clj`)
+
+The app needs the database, and the server needs the app. `config` describes this
+as data, and Integrant starts the parts in that order and stops them in reverse.

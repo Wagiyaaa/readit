@@ -47,8 +47,8 @@
    [:id [:int {:min 1}]]
    [:title :string]
    [:body :string]
-   [:community :string]
-   [:author :string]
+   [:community [:maybe {:description "null if the name can't be loaded"} :string]]
+   [:author [:maybe {:description "null if the name can't be loaded"} :string]]
    [:score :int]
    [:created-at [:string {:description "UTC time, e.g. 2026-12-29T03:00:00Z"}]]])
 
@@ -60,7 +60,7 @@
 (def ApiError
   [:map
    [:code [:enum "invalid" "not-logged-in" "wrong-credentials"
-           "username-taken" "not-found"]]
+           "username-taken" "not-found" "server-error"]]
    [:message :string]
    [:fields {:optional true :description "Problems by field name"}
     [:map-of :string [:vector :string]]]])

@@ -8,5 +8,6 @@ RUN apt-get update \
  && install -d -o deploy -g deploy /srv/readit \
  && mkdir -p /run/sshd
 COPY sshd.conf /etc/ssh/sshd_config.d/00-readit.conf
+COPY readit.env /etc/readit.env
 COPY readit-app start-server /usr/local/bin/
 CMD ["start-server"]

@@ -13,5 +13,9 @@ if running; then
   if running; then echo "the old version did not stop" >&2; exit 1; fi
 fi
 
+set -a # pass these settings on to the app
+. /etc/readit.env
+set +a
+
 cd /srv/readit/current
 nohup setsid java -Xmx256m -jar readit.jar >>"$shared/readit.log" 2>&1 </dev/null &

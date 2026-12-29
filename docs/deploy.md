@@ -49,4 +49,6 @@ the app. The last five releases are kept.
 - A broken release stays live, and the site stays down, until someone rolls back.
 - The container uses a small script to run the app. A real VM should use systemd,
   which also restarts the app if it crashes.
-- Rolling back changes the code, not the database.
+- Rolling back changes the code, not the database. The app applies new database
+  changes when it starts, so each change must also work with the previous version.
+- The local server shares its database with the app you run on your own machine.

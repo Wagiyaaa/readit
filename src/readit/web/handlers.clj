@@ -1,0 +1,65 @@
+(ns readit.web.handlers
+  "One function per API endpoint: read the request, call a module, respond."
+  (:require [readit.communities :as communities]
+            [readit.content :as content]
+            [readit.feed :as feed]
+            [readit.identity :as identity]
+            [readit.web.responses :as responses]
+            [readit.web.session :as session]))
+
+(defn create-user [{:keys [db secure-cookies?]}]
+  (fn [{{:keys [body]} :parameters}]
+    (if-let [{:keys [user token]} (identity/sign-up! db body)]
+      (session/start (responses/created user) token secure-cookies?)
+      (responses/error 409 "username-taken" "That username is taken."))))
+
+(defn log-in [{:keys [db secure-cookies?]}]
+  (fn [{{:keys [body]} :parameters}]
+    (if-let [{:keys [user token]} (identity/log-in! db body)]
+      (session/start (responses/ok user) token secure-cookies?)
+      (responses/error 401 "wrong-credentials" "Wrong username or password."))))
+
+(defn log-out [{:keys [db secure-cookies?]}]
+  (fn [request]
+    (when-let [token (session/token request)]
+      (identity/log-out! db token))
+    (session/end {:status 204} secure-cookies?)))
+
+(defn get-me [_]
+  (fn [{:keys [user]}]
+    (responses/ok user)))
+
+(defn create-post [{:keys [db]}]
+  (fn [{:keys [user] {:keys [body]} :parameters}]
+    (if-let [community (communities/find-by-name db (:community body))]
+      (->> {:community-id (:id community)
+            :author-id (:id user)
+            :title (:title body)
+            :body (:body body "")}
+           (content/create-post! db)
+           (feed/show-post db)
+           responses/created)
+      (responses/invalid {"community" ["No such community."]}))))
+
+(defn get-post [{:keys [db]}]
+  (fn [{{{:keys [id]} :path} :parameters}]
+    (if-let [post (content/get-post db id)]
+      (responses/ok (feed/show-post db post))
+      responses/not-found)))
+
+(defn get-feed [{:keys [db]}]
+  (fn [{{:keys [query]} :parameters}]
+    (if-let [page (feed/page db (merge {:sort "hot"} query))]
+      (responses/ok page)
+      (responses/invalid {"cursor" ["Not a valid cursor for this sort."]}))))
+
+(defn handlers
+  "`context` has :db and :secure-cookies?."
+  [context]
+  {:create-user (create-user context)
+   :log-in (log-in context)
+   :log-out (log-out context)
+   :get-me (session/needs-login (get-me context))
+   :create-post (session/needs-login (create-post context))
+   :get-post (get-post context)
+   :get-feed (get-feed context)})
