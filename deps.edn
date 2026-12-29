@@ -7,4 +7,10 @@
   :test {:extra-paths ["test"]
          :extra-deps {io.github.cognitect-labs/test-runner
                       {:git/tag "v0.5.1" :git/sha "dfb30dd"}}
-         :exec-fn cognitect.test-runner.api/test}}}
+         :exec-fn cognitect.test-runner.api/test}
+  ;; clojure -M:lint  -> find likely mistakes
+  :lint {:replace-deps {clj-kondo/clj-kondo {:mvn/version "2026.12.07"}}
+         :main-opts ["-m" "clj-kondo.main" "--lint" "src" "test" "dev"]}
+  ;; clojure -M:fmt check  -> report formatting problems; "fix" corrects them
+  :fmt {:replace-deps {dev.weavejester/cljfmt {:mvn/version "0.16.6"}}
+        :main-opts ["-m" "cljfmt.main"]}}}

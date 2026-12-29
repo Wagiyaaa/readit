@@ -3,12 +3,12 @@
             [clojure.test :refer [deftest is testing]]))
 
 (def plus-votes [{:user "ana" :direction :up}
-            {:user "ben" :direction :up}
-            {:user "cat" :direction :down}])
+                 {:user "ben" :direction :up}
+                 {:user "cat" :direction :down}])
 
 (def neg-votes [{:user "ana" :direction :up}
-                 {:user "ben" :direction :down}
-                 {:user "cat" :direction :down}])
+                {:user "ben" :direction :down}
+                {:user "cat" :direction :down}])
 
 (def empty-votes [])
 
@@ -18,8 +18,8 @@
 
 (deftest positive-votes
   (testing "positive votes"
-  (is (= 1 (score plus-votes)))))
+    (is (= 1 (score plus-votes)))))
 
 (deftest negative-votes
   (testing "negative votes"
-  (is (= -1 (score neg-votes)))))
+    (is (= -1 (score neg-votes)))))
