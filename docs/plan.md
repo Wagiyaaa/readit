@@ -53,7 +53,7 @@ You decide on designs, on anything that can't be undone, on anything that costs 
    - comments and search, built in parallel
    - test data, so the site looks and behaves as if people use it
    - community pages, joining, and member counts
-   - the redesign to look like Reddit, using the Impeccable design skill
+   - the redesign, using the Impeccable design skill with Reddit as the reference
 3. **After the MVP:** inbox and email, moderation (with community rules and pinned posts), flair and saved posts, image uploads, dashboards.
 4. **Prove it, also after the MVP:** seed about 1M votes, load test, analyze results with a Clojure data library, fix the slowest queries, stop Elasticsearch mid-use, roll back a release.
 5. **Later, if you want it:** a public URL.
