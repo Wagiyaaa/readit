@@ -1,0 +1,65 @@
+# Local services for Readit. Start with: docker compose up -d --wait
+# Ports listen on 127.0.0.1 only. The credentials are for local use, not secrets.
+name: readit
+
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_USER: readit
+      POSTGRES_PASSWORD: readit
+      POSTGRES_DB: readit
+    # 5433 on the host, because a separately installed Postgres often has 5432
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["postgres-data:/var/lib/postgresql"]
+    mem_limit: 512m
+    healthcheck:
+      # -h makes it wait for the real server, not the temporary one used at first start
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "readit"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  elasticsearch:
+    image: elasticsearch:9.6.0
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms768m -Xmx768m"
+    ports: ["127.0.0.1:9200:9200"]
+    volumes: ["elasticsearch-data:/usr/share/elasticsearch/data"]
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow&timeout=2s'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Azure Blob Storage.
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    command: ["azurite-blob", "--blobHost", "0.0.0.0", "--location", "/data"]
+    ports: ["127.0.0.1:10000:10000"]
+    volumes: ["azurite-data:/data"]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('net').connect(10000,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Catches outgoing email. Read it at http://localhost:8025. Not kept across restarts.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-data:
+  elasticsearch-data:
+  azurite-data:

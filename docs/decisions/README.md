@@ -1,0 +1,9 @@
+# Decision records
+
+Each record says what we chose, what we rejected, and what the choice costs us.
+Don't rewrite an old decision: add a new record and mark the old one replaced.
+
+- [0001: One application, split into modules](0001-modular-monolith.md)
+- [0002: Postgres is the source of truth, with an outbox](0002-postgres-and-outbox.md)
+- [0003: Visible SQL, no ORM](0003-visible-sql.md)
+- [0004: Local stand-ins for cloud services](0004-local-services.md)
