@@ -7,10 +7,6 @@ cd "$(dirname "$0")/.."
 exec 9>"$(git rev-parse --absolute-git-dir)/check.lock"
 flock -n 9 || { echo "NOT DONE: bin/check is already running in this copy"; exit 1; }
 
-# Test browsers are large, so all copies share one download
-common=$(git rev-parse --path-format=absolute --git-common-dir)
-export PLAYWRIGHT_BROWSERS_PATH=$(dirname "$common")/.playwright
-
 # Changes whenever the code does
 fingerprint() {
   { git rev-parse HEAD; git status --porcelain; git diff HEAD
@@ -40,16 +36,15 @@ api_types() {
 }
 
 browser_tests() {
-  cd web && npm run build && npx playwright install --only-shell chromium &&
-    npm run e2e | tee "$logs/e2e.log" &&
+  bin/e2e | tee "$logs/e2e.log" &&
     ! grep -E '^ +[0-9]+ (skipped|flaky|did not run)' "$logs/e2e.log"
 }
 
-# Install again whenever the list of libraries changed
-libraries=$(cat web/package.json web/package-lock.json | sha256sum)
-if [ "$(cat web/node_modules/.libraries 2>/dev/null)" != "$libraries" ]; then
-  run install npm --prefix web ci || { cat "$logs/install.log"; echo "NOT DONE: npm ci failed"; exit 1; }
-  echo "$libraries" >web/node_modules/.libraries
+# Start from exactly the libraries in package-lock.json
+if ! run install npm --prefix web ci; then
+  cat "$logs/install.log"
+  echo "NOT DONE: npm ci failed"
+  exit 1
 fi
 
 checks=(backend-tests lint format api-types web-check browser-tests)

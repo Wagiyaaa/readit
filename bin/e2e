@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Builds the page and runs the browser tests. Passes any options on to
+# Playwright, for example: bin/e2e -g "sign up"
+set -euo pipefail
+cd "$(dirname "$0")/../web"
+
+# Test browsers are large, so all copies of the repo share one download
+common=$(git rev-parse --path-format=absolute --git-common-dir)
+export PLAYWRIGHT_BROWSERS_PATH=$(dirname "$common")/.playwright
+unset E2E_RUN_ID # each run makes its own
+
+npm run build
+npx playwright install --only-shell chromium
+npx playwright test "$@"
