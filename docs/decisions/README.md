@@ -12,3 +12,5 @@ Don't rewrite an old decision: add a new record and mark the old one replaced.
 - [0007: Page through the feed with a bookmark](0007-feed-paging.md)
 - [0008: Modules ask each other for data](0008-modules-ask-each-other.md)
 - [0009: A vote says what it is, not what to add](0009-voting.md)
+- [0010: Load an outline of the thread, then the text we show](0010-comment-threads.md)
+- [0011: Search by text, then adjust by votes](0011-search.md)
