@@ -66,6 +66,8 @@ services:
     init: true
     depends_on:
       postgres: { condition: service_healthy }
+      # Only started, not healthy: the app also works while search is down
+      elasticsearch: { condition: service_started }
     ports: ["127.0.0.1:8080:8080"]
     volumes:
       - "./deploy/.keys:/run/keys:ro"

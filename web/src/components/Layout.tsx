@@ -3,6 +3,7 @@ import { Link, Outlet, ScrollRestoration, useNavigate } from "react-router";
 import { api, send } from "../api";
 import { currentReader } from "../reader";
 import { useUser } from "../user";
+import { SearchBox } from "./SearchBox";
 
 function LogOutButton() {
   const { setUser } = useUser();
@@ -34,6 +35,7 @@ function Header() {
           <img src="/icon.svg" alt="" />
           readit
         </Link>
+        <SearchBox />
         {user && (
           <>
             <Link to="/submit" className="btn btn-sm btn-primary">

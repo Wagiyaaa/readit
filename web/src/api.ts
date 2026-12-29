@@ -7,6 +7,7 @@ export type Post = Schemas["readit.api.schemas.Post"];
 export type FeedPage = Schemas["readit.api.schemas.FeedPage"];
 export type Comment = Schemas["readit.api.schemas.Comment"];
 export type CommentPage = Schemas["readit.api.schemas.CommentPage"];
+export type SearchPage = Schemas["readit.api.schemas.SearchPage"];
 export type ApiError = Schemas["readit.api.schemas.ApiError"];
 export type Direction = Post["my-vote"];
 export type Sort = "hot" | "new";

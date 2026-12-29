@@ -4,7 +4,8 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]))
 
-(def modules #{"identity" "communities" "content" "comments" "voting" "feed" "threads"})
+(def modules #{"identity" "communities" "content" "comments" "voting" "feed" "threads"
+               "outbox" "search"})
 
 (defn private-module
   "The module that `namespace` is a private part of, or nil. For example,
@@ -39,9 +40,18 @@
     (testing "in src/"
       (is (empty? (mapcat #(apply violations (read-namespace %)) files))))))
 
+(deftest every-module-is-checked
+  (is (= modules
+         (->> (.listFiles (io/file "src/readit"))
+              (filter #(.isFile %))
+              (map #(str/replace (.getName %) ".clj" ""))
+              ;; Shared code that is not a module
+              (remove #{"main" "db" "extras"})
+              set))))
+
 (def test-helpers
   "Files among the tests that hold no tests themselves."
-  #{"test_db.clj" "test_http.clj" "e2e_server.clj" "helpers.ts" "ourServer.ts"})
+  #{"test_db.clj" "test_http.clj" "test_elastic.clj" "e2e_server.clj" "helpers.ts" "ourServer.ts"})
 
 (defn unexpected-files
   "The test runners skip files whose names don't end as they expect."

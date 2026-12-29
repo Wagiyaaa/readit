@@ -205,6 +205,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Posts that match some words, the best first
+         * @description Every word must match. Finds at most 100 posts.
+         */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -282,6 +302,11 @@ export interface components {
             username: string;
             password: string;
         };
+        "readit.api.schemas.SearchPage": {
+            posts: components["schemas"]["readit.api.schemas.Post"][];
+            /** @description null on the last page */
+            "next-page": number | null;
+        };
         "readit.api.schemas.NewComment": {
             body: string;
             /** @description The comment this one answers */
@@ -289,7 +314,7 @@ export interface components {
         };
         "readit.api.schemas.ApiError": {
             /** @enum {string} */
-            code: "invalid" | "not-logged-in" | "wrong-credentials" | "username-taken" | "not-allowed" | "not-found" | "server-error";
+            code: "invalid" | "not-logged-in" | "wrong-credentials" | "username-taken" | "not-allowed" | "not-found" | "search-unavailable" | "server-error";
             message: string;
             /** @description Problems by field name */
             fields?: {
@@ -807,6 +832,48 @@ export interface operations {
             };
             /** @description Invalid sort or cursor */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["readit.api.schemas.ApiError"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query: {
+                q: string;
+                /** @description Defaults to 1 */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 25 posts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["readit.api.schemas.SearchPage"];
+                };
+            };
+            /** @description Invalid words or page */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["readit.api.schemas.ApiError"];
+                };
+            };
+            /** @description Search isn't available right now */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -31,6 +31,14 @@ Build first: Capistrano ships whatever is in `target/`. A version ending in
 docker compose run --rm cap local deploy:rollback
 ```
 
+If the previous release had no search, posts saved while it ran are missing from
+search once you deploy a newer one. Then make the index again:
+
+```
+docker compose exec server sh -c \
+  'set -a; . /etc/readit.env; java -jar /srv/readit/current/readit.jar rebuild-search'
+```
+
 ## Look around, and stop
 
 ```
@@ -44,6 +52,10 @@ docker compose stop server
 Each release gets its own folder in `/srv/readit/releases`, and `current` is a
 link to the live one. Deploying and rolling back both move the link and restart
 the app. The last five releases are kept.
+
+The app finds Postgres and Elasticsearch through `deploy/server/readit.env`. After
+changing that file, run `docker compose up -d --build server`. The app starts, and
+everything but search works, while Elasticsearch is down.
 
 ## Known limits
 

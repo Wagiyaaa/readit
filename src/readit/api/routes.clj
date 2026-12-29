@@ -123,4 +123,14 @@
            :responses {200 {:description "Up to 25 posts"
                             :body #'schemas/FeedPage}
                        422 (error "Invalid sort or cursor")}
-           :handler (handlers :get-feed)}}]])
+           :handler (handlers :get-feed)}}]
+   ["/search"
+    {:get {:summary "Posts that match some words, the best first"
+           :description "Every word must match. Finds at most 100 posts."
+           :openapi {:operationId "search"}
+           :parameters {:query #'schemas/SearchQuery}
+           :responses {200 {:description "Up to 25 posts"
+                            :body #'schemas/SearchPage}
+                       422 (error "Invalid words or page")
+                       503 (error "Search isn't available right now")}
+           :handler (handlers :search)}}]])

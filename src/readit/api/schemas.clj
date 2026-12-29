@@ -40,6 +40,13 @@
              :description "The next-cursor of the previous page"}
     [:string {:min 1 :max 200}]]])
 
+(def SearchQuery
+  [:map
+   [:q [:and
+        [:string {:min 1 :max 200}]
+        [:re {:description "Must not be blank"} #"\S"]]]
+   [:page {:optional true :description "Defaults to 1"} [:int {:min 1 :max 4}]]])
+
 (def PostPath
   [:map [:id [:int {:min 1}]]])
 
@@ -117,10 +124,16 @@
    [:posts [:vector #'Post]]
    [:next-cursor [:maybe {:description "null on the last page"} :string]]])
 
+(def SearchPage
+  [:map
+   [:posts [:vector #'Post]]
+   [:next-page [:maybe {:description "null on the last page"} :int]]])
+
 (def ApiError
   [:map
    [:code [:enum "invalid" "not-logged-in" "wrong-credentials"
-           "username-taken" "not-allowed" "not-found" "server-error"]]
+           "username-taken" "not-allowed" "not-found" "search-unavailable"
+           "server-error"]]
    [:message :string]
    [:fields {:optional true :description "Problems by field name"}
     [:map-of :string [:vector :string]]]])

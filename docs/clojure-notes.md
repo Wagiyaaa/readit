@@ -117,3 +117,33 @@ always be true, and the test.check library makes up hundreds of examples:
 
 If one fails, it looks for a smaller example that fails too, and prints it as
 `:smallest`. It also prints a `:seed`, which repeats the same run.
+
+## A promise is a value that comes later (`src/readit/search/worker.clj`)
+
+`(promise)` makes an empty box, `deliver` fills it once, and `deref` waits for it.
+`deref` can also give up after some milliseconds. That makes a pause that ends early
+when someone asks the worker to stop:
+
+```clojure
+(def stop (promise))
+(deref stop 5000 nil) ; waits 5 seconds, or until (deliver stop true)
+```
+
+`(realized? stop)` looks into the box without waiting.
+
+## Calling Java (`src/readit/search/elastic.clj`)
+
+`(.sendAsync client request handler)` calls the method `sendAsync` on `client`, and
+`(HttpRequest/newBuilder)` calls a static method. A **type hint**, such as
+`^HttpClient`, tells Clojure the class. Usually it only makes the call faster. Here
+Java refuses the call without it, because the client's real class is private.
+
+## `some` stops at the first match (`src/readit/search/worker.clj`)
+
+`(some f items)` calls `f` on one item at a time and stops when `f` returns
+something true. The worker uses that to leave the rest of a batch alone as soon as
+Elasticsearch fails:
+
+```clojure
+(some #(= :fault (handle-row! %)) rows)
+```

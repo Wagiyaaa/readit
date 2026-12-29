@@ -7,8 +7,16 @@
 
 (def password "correct horse battery")
 
-(defn send-raw [method uri {:keys [cookie body query content-type]}]
-  (let [app (app/app {:db (test-db/connection) :secure-cookies? false :version "test"})
+(defn- test-app []
+  (app/app {:db (test-db/connection)
+            :elastic test-db/elastic
+            :secure-cookies? false
+            :version "test"}))
+
+(defn send-raw
+  "Pass `app` to use another one than the usual."
+  [method uri {:keys [app cookie body query content-type]}]
+  (let [app (or app (test-app))
         response (app {:request-method method
                        :uri uri
                        :query-string query
