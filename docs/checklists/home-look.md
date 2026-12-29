@@ -9,7 +9,7 @@ header, and must keep working. Their own redesign comes after the owner approves
 | # | What must be true | Checked by |
 |---|---|---|
 | 1 | At 1876 px wide, the header, columns, feed, posts and pills are within 2 px of `DESIGN.md`, and the colours are exactly those | home-look: the sizes and dark colours are Reddit's, logged in; logged out, the sign-up panel is on the left. How close it looks, looked at: crops of the header, menu, tabs and a post beside Reddit's at 3x |
-| 2 | Logged out: the sign-up panel on the left. Logged in: the menu, which folds and stays folded after a reload | home-look: logged out, the sign-up panel is on the left; the menu folds, and stays folded after a reload |
+| 2 | Logged out: the sign-up panel on the left. Logged in: the menu, which folds and stays folded after a reload | home-look: logged out, the sign-up panel is on the left; the menu folds, and stays folded after a reload; the menu works when the browser refuses to store anything |
 | 3 | A post shows community, time, title, up to 3 lines of text, votes, comments and Share. The author is on the post's own page | readit: sign up, post, find it in the feed, log out; posts still show when names can't be loaded. home-look: the sizes and dark colours are Reddit's, logged in (3 lines of text) |
 | 4 | Your own vote is clear from colour and from the button's state, and voting works as before | home-look: your own vote shows in the colour and in the button. voting: all of it |
 | 5 | Share copies the post's address and says so, or says that it couldn't | home-look: Share copies the address of the post, and says so; Share says when it couldn't copy |

@@ -27,12 +27,27 @@ function MenuLinks() {
 
 const foldedKey = "menu-folded";
 
+// Some browsers refuse to store anything. The menu then works, but starts open.
+function readFolded() {
+  try {
+    return localStorage.getItem(foldedKey) === "yes";
+  } catch {
+    return false;
+  }
+}
+
+function saveFolded(folded: boolean) {
+  try {
+    localStorage.setItem(foldedKey, folded ? "yes" : "no");
+  } catch {}
+}
+
 /** The menu beside the page, on wide screens. */
 export function SideMenu() {
-  const [folded, setFolded] = useState(() => localStorage.getItem(foldedKey) === "yes");
+  const [folded, setFolded] = useState(readFolded);
 
   function toggle() {
-    localStorage.setItem(foldedKey, folded ? "no" : "yes");
+    saveFolded(!folded);
     setFolded(!folded);
   }
 
