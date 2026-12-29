@@ -5,8 +5,8 @@ A learning project that copies how Reddit works, to practise system design.
 Code); the design decisions are made by a person and recorded in
 [docs/decisions](docs/decisions/README.md).
 
-So far you can sign up, log in, write text posts and read the feed. Votes and
-comments come next. See the [plan](docs/plan.md).
+So far you can sign up, log in, write text posts, read the feed, vote and comment.
+See the [plan](docs/plan.md).
 
 ## Run it
 
@@ -20,8 +20,8 @@ clojure -M:run
 
 Then open http://localhost:8080.
 
-If scores ever stop matching the votes, `clojure -M:run recount-scores` corrects
-them.
+If scores ever stop matching the votes, or a post shows the wrong number of
+comments, `clojure -M:run recount-scores` corrects them.
 
 To work on the web page, keep the app running and start `npm run dev` in `web/`.
 It serves the page at http://localhost:5173 and updates it as you edit.

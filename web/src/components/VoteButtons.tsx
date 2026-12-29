@@ -1,20 +1,21 @@
-import { useLocation, useNavigate } from "react-router";
-import type { Direction, Post } from "../api";
+import { useNavigate } from "react-router";
+import type { Direction } from "../api";
+import { useLoginPath } from "../useLoginPath";
 import { useUser } from "../user";
-import { castVote, useVote } from "../votes";
+import { castVote, useVote, type VoteTarget } from "../votes";
 
-export function VoteButtons({ post }: { post: Post }) {
+export function VoteButtons(target: VoteTarget) {
   const { user, setUser } = useUser();
-  const { score, mine, error } = useVote(post);
+  const { score, mine, error } = useVote(target);
   const navigate = useNavigate();
-  const { pathname, search } = useLocation();
+  const loginPath = useLoginPath();
 
-  const logIn = () => navigate(`/login?next=${encodeURIComponent(pathname + search)}`);
+  const logIn = () => navigate(loginPath);
 
   async function choose(direction: Direction) {
     if (user === null) return logIn();
     // Choosing the same arrow again takes the vote back
-    const error = await castVote(post, direction === mine ? "none" : direction);
+    const error = await castVote(target, direction === mine ? "none" : direction);
     if (error?.code === "not-logged-in") {
       setUser(null);
       logIn();

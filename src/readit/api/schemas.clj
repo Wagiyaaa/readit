@@ -17,12 +17,15 @@
    [:username [:string {:max 128}]]
    [:password [:string {:max 128}]]])
 
+(def NotBlank
+  [:re {:description "Must not be blank" :error/message "Must not be blank"} #"\S"])
+
 (def NewPost
   [:map
    [:community [:string {:min 1 :max 50}]]
    [:title [:and
             [:string {:min 1 :max 300}]
-            [:re {:description "Must not be blank"} #"\S"]]]
+            NotBlank]]
    [:body {:optional true} [:string {:max 40000}]]])
 
 (def Direction [:enum "up" "down" "none"])
@@ -44,7 +47,7 @@
   [:map
    [:body [:and
            [:string {:min 1 :max 10000}]
-           [:re {:description "Must not be blank"} #"\S"]]]
+           NotBlank]]
    [:parent-id {:optional true :description "The comment this one answers"}
     [:int {:min 1}]]])
 
