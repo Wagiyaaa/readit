@@ -42,7 +42,7 @@
 (defn- answer [{:keys [path] :as thread} n]
   (let [kind (chance/number [path :kind n])
         reply (in-turn texts/replies [path :replies] n)
-        opener (chance/pick texts/openers [path :opener n])]
+        opener (in-turn texts/openers [path :openers] n)]
     (cond
       (< kind 0.45) reply
       (< kind 0.6) (str opener " " reply)
@@ -67,8 +67,9 @@
     (.plusMillis posted-at (long (* open-for share share)))))
 
 (defn- comment-votes [n {:keys [people post-votes path]}]
-  (let [most (+ 4 (* 0.25 post-votes))
-        amount (long (* most (Math/pow (chance/number [path :votes n]) 6)))
+  (let [a-few (* 3 (chance/number [path :a-few n]))
+        most (+ 4 (* 0.25 post-votes))
+        amount (long (+ a-few (* most (Math/pow (chance/number [path :votes n]) 6))))
         liked (if (< (chance/number [path :disliked n]) 0.1)
                 0.25
                 (+ 0.6 (* 0.4 (chance/number [path :liked n]))))]

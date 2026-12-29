@@ -9,7 +9,7 @@
    :cake ["lemon drizzle cake" "carrot cake" "chocolate cake" "banana bread" "apple cake"
           "honey cake" "plum cake"]
    :person ["my sister" "my neighbour" "my dad" "a colleague" "my flatmate" "my aunt"]
-   :hours ["4" "6" "9" "12" "18"]
+   :hours ["4" "6" "9" "12" "20"]
    :grams ["350" "450" "500" "750" "900"]
    :day ["Saturday" "Sunday" "Friday" "Wednesday"]})
 

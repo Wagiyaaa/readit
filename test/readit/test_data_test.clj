@@ -331,7 +331,7 @@
 (deftest ten-times-as-much
   (let [added (test-data/add! (test-db/connection) 10)]
     (is (= {:people 5000 :posts 3000} (select-keys added [:people :posts])))
-    (is (<= 21000 (:comments added) 30000))
+    (is (<= 27000 (:comments added) 33000))
     (is (= {:post-scores 0 :comment-scores 0 :comment-counts 0}
            (main/recount! (test-db/connection))))))
 

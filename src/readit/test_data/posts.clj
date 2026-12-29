@@ -21,7 +21,7 @@
                    :deck))
 
 (defn- topic-for [{:keys [deck total]} n]
-  (or (unusual/posts (- total n 1))
+  (or (unusual/posts (mod (- total n 1) unusual/round))
       (nth deck (mod n (count deck)))))
 
 (defn- community-for
@@ -45,7 +45,7 @@
 (defn- post-votes [{:keys [people]} n age topic]
   (let [disliked? (and (nil? (:votes topic)) (< (chance/number [:disliked n]) 0.04))
         amount (or (:votes topic)
-                   (long (+ (if disliked? 8 2) (* 450 (popularity n age 8)))))
+                   (long (+ (if disliked? 8 (inc (* 6 (chance/number [:a-few n])))) (* 450 (popularity n age 8)))))
         liked (if disliked? 0.25 (+ 0.8 (* 0.19 (chance/number [:liked n]))))]
     (votes/votes people amount liked [:post-vote n])))
 

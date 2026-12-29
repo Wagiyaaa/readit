@@ -1,9 +1,13 @@
 (ns readit.test-data.unusual
-  "Posts that are hard to show, and one very long thread. There is one of each,
-  however many posts there are."
+  "Posts that are hard to show, and one very long thread. There is one of each
+  among every 300 posts."
   (:require [clojure.string :as str]
             [readit.test-data.about-askreadit :as askreadit]
             [readit.test-data.about-baking :as baking]))
+
+(def round
+  "After this many posts, the unusual ones come again."
+  300)
 
 (def ^:private title-of-300
   (let [title (str "I asked everyone in my family what they would save from a burning house, "

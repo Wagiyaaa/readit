@@ -26,6 +26,11 @@ comments, `clojure -M:run recount-scores` corrects them.
 If search misses posts, `clojure -M:run rebuild-search` makes its index again from
 Postgres. Search needs Elasticsearch; everything else works without it.
 
+To try Readit on a full site, `clojure -M:run add-test-data` adds about 500 made-up
+people, 300 posts and 3,000 comments. `clojure -M:run add-test-data 10` adds ten times
+as much. It leaves what is already there alone, and works only once. Nobody can log in as a
+made-up person, and there is no command to remove them.
+
 To work on the web page, keep the app running and start `npm run dev` in `web/`.
 It serves the page at http://localhost:5173 and updates it as you edit.
 

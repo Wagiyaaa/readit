@@ -61,7 +61,7 @@ export async function scrollToEnd(page: Page) {
   await expect(async () => {
     await page.keyboard.press("End");
     await expect(page.getByText("You've reached the end.")).toBeVisible({ timeout: 200 });
-  }).toPass();
+  }).toPass({ intervals: [100] });
 }
 
 /**

@@ -155,7 +155,7 @@
    {:titles ["What's a tradition only your family has?"
              "What odd thing did your family do that you thought was normal?"
              "What tradition would you start?"]
-    :texts ["On the first warm day of {season} we eat dinner backwards, dessert first. Nobody remembers why." ""]
+    :texts ["On the first day of {season} we eat dinner backwards, dessert first. Nobody remembers why." ""]
     :answers ["We say goodnight to the house when we leave for a holiday."
               "Whoever finds the last strawberry gets to choose the film."]}
    {:titles ["What do people get wrong about where you live?"

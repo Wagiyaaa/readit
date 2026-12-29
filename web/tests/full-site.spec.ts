@@ -4,6 +4,9 @@ import { expect, scrollToEnd, test, titles } from "./helpers";
 // See docs/checklists/test-data.md, item 12. These run on a site filled by
 // add-test-data, on a computer and on a phone. They share it, so they change nothing.
 
+// Opening everything takes a while, so these get three times the usual 30 seconds
+test.slow();
+
 type Post = { id: number; title: string; "comment-count": number };
 
 async function fitsTheScreen(page: Page) {
