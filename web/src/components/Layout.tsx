@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, Outlet, ScrollRestoration, useNavigate } from "react-router";
 import { api, send } from "../api";
+import { currentReader } from "../reader";
 import { useUser } from "../user";
 
 function LogOutButton() {
@@ -58,12 +59,14 @@ function Header() {
 }
 
 export function Layout() {
+  useUser(); // draw again when the reader changes
   return (
     <>
       <Header />
       <div className="container-lg layout">
         <main>
-          <Outlet />
+          {/* A new key makes the page start afresh for the new reader */}
+          <Outlet key={currentReader()} />
         </main>
         <aside className="panel about small">
           <h2 className="h6">About Readit</h2>

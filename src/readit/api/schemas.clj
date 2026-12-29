@@ -25,6 +25,11 @@
             [:re {:description "Must not be blank"} #"\S"]]]
    [:body {:optional true} [:string {:max 40000}]]])
 
+(def Direction [:enum "up" "down" "none"])
+
+(def NewVote
+  [:map [:direction Direction]])
+
 (def FeedQuery
   [:map
    [:sort {:optional true :description "Defaults to hot"} [:enum "hot" "new"]]
@@ -50,7 +55,13 @@
    [:community [:maybe {:description "null if the name can't be loaded"} :string]]
    [:author [:maybe {:description "null if the name can't be loaded"} :string]]
    [:score :int]
+   [:my-vote Direction]
    [:created-at [:string {:description "UTC time, e.g. 2026-12-29T03:00:00Z"}]]])
+
+(def VoteResult
+  [:map
+   [:score :int]
+   [:my-vote Direction]])
 
 (def Communities
   [:map [:communities [:vector :string]]])

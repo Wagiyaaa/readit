@@ -3,6 +3,8 @@ import { useParams } from "react-router";
 import { type ApiError, api, type Post, send } from "../api";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { PostCard } from "../components/PostCard";
+import { currentReader } from "../reader";
+import { postsLoaded, startLoading } from "../votes";
 import { NotFoundPage } from "./NotFoundPage";
 
 function PostById({ id }: { id: number }) {
@@ -10,7 +12,11 @@ function PostById({ id }: { id: number }) {
   const [error, setError] = useState<ApiError>();
 
   useEffect(() => {
+    const startedAt = startLoading();
+    const reader = currentReader();
     send(api.GET("/api/posts/{id}", { params: { path: { id } } })).then((answer) => {
+      if (reader !== currentReader()) return;
+      if (answer.data) postsLoaded([answer.data], startedAt);
       setPost(answer.data);
       setError(answer.error);
     });

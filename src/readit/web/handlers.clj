@@ -4,6 +4,7 @@
             [readit.content :as content]
             [readit.feed :as feed]
             [readit.identity :as identity]
+            [readit.voting :as voting]
             [readit.web.responses :as responses]
             [readit.web.session :as session]))
 
@@ -37,14 +38,22 @@
             :title (:title body)
             :body (:body body "")}
            (content/create-post! db)
-           (feed/show-post db)
+           (feed/show-post db (:id user))
            responses/created)
       (responses/invalid {"community" ["No such community."]}))))
 
 (defn get-post [{:keys [db]}]
-  (fn [{{{:keys [id]} :path} :parameters}]
+  (fn [{:keys [user] {{:keys [id]} :path} :parameters}]
     (if-let [post (content/get-post db id)]
-      (responses/ok (feed/show-post db post))
+      (responses/ok (feed/show-post db (:id user) post))
+      responses/not-found)))
+
+(defn vote [{:keys [db]}]
+  (fn [{:keys [user] {{:keys [id]} :path {:keys [direction]} :body} :parameters}]
+    (if-let [score (voting/vote! db {:user-id (:id user)
+                                     :post-id id
+                                     :direction direction})]
+      (responses/ok {:score score :my-vote direction})
       responses/not-found)))
 
 (defn list-communities [{:keys [db]}]
@@ -52,8 +61,8 @@
     (responses/ok {:communities (communities/all-names db)})))
 
 (defn get-feed [{:keys [db]}]
-  (fn [{{:keys [query]} :parameters}]
-    (if-let [page (feed/page db (merge {:sort "hot"} query))]
+  (fn [{:keys [user] {:keys [query]} :parameters}]
+    (if-let [page (feed/page db (:id user) (merge {:sort "hot"} query))]
       (responses/ok page)
       (responses/invalid {"cursor" ["Not a valid cursor for this sort."]}))))
 
@@ -66,5 +75,6 @@
    :get-me (session/needs-login (get-me context))
    :create-post (session/needs-login (create-post context))
    :get-post (get-post context)
+   :vote (session/needs-login (vote context))
    :list-communities (list-communities context)
    :get-feed (get-feed context)})

@@ -25,6 +25,9 @@
                    (assoc-in [::main/server :port] port)
                    ;; Lets the browser tests confirm that this server is theirs
                    (assoc-in [::main/app :version] (System/getenv "E2E_RUN_ID")))
-        pool (::main/pool (ig/init config))]
-    (add-data! pool)
+        ;; Add the posts before the server starts, so no test runs without them
+        database-only (ig/init config [::main/pool])]
+    (add-data! (::main/pool database-only))
+    (ig/halt! database-only)
+    (ig/init config)
     @(promise)))

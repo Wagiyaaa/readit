@@ -20,6 +20,9 @@ clojure -M:run
 
 Then open http://localhost:8080.
 
+If scores ever stop matching the votes, `clojure -M:run recount-scores` corrects
+them.
+
 To work on the web page, keep the app running and start `npm run dev` in `web/`.
 It serves the page at http://localhost:5173 and updates it as you edit.
 

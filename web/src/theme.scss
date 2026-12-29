@@ -180,9 +180,36 @@ $link-color-dark: #6fd0c8;
   -webkit-line-clamp: 3;
 }
 
+.votes {
+  // Above the link that covers the whole card
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+}
+
+.vote {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  border: 1px solid var(--line);
+  border-radius: $border-radius-sm;
+  background: transparent;
+  color: var(--bs-secondary-color);
+
+  &[aria-pressed="true"] {
+    background: $primary;
+    color: #fff;
+  }
+}
+
 .score {
+  min-width: 4rem;
   font-size: 0.85rem;
   font-weight: 600;
+  text-align: center;
 }
 
 .feed-end {

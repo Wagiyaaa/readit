@@ -13,72 +13,6 @@
       }
     },
     "schemas" : {
-      "readit.api.schemas.NewUser" : {
-        "type" : "object",
-        "properties" : {
-          "username" : {
-            "description" : "3 to 20 letters, digits, _ or -",
-            "type" : "string",
-            "pattern" : "^[A-Za-z0-9_-]{3,20}$(?!\\n)"
-          },
-          "password" : {
-            "type" : "string",
-            "minLength" : 12,
-            "maxLength" : 128
-          }
-        },
-        "required" : [ "username", "password" ]
-      },
-      "readit.api.schemas.User" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "minimum" : 1
-          },
-          "username" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "id", "username" ]
-      },
-      "readit.api.schemas.ApiError" : {
-        "type" : "object",
-        "properties" : {
-          "code" : {
-            "type" : "string",
-            "enum" : [ "invalid", "not-logged-in", "wrong-credentials", "username-taken", "not-found", "server-error" ]
-          },
-          "message" : {
-            "type" : "string"
-          },
-          "fields" : {
-            "description" : "Problems by field name",
-            "type" : "object",
-            "additionalProperties" : {
-              "type" : "array",
-              "items" : {
-                "type" : "string"
-              }
-            }
-          }
-        },
-        "required" : [ "code", "message" ]
-      },
-      "readit.api.schemas.Credentials" : {
-        "type" : "object",
-        "properties" : {
-          "username" : {
-            "type" : "string",
-            "maxLength" : 128
-          },
-          "password" : {
-            "type" : "string",
-            "maxLength" : 128
-          }
-        },
-        "required" : [ "username", "password" ]
-      },
       "readit.api.schemas.NewPost" : {
         "type" : "object",
         "properties" : {
@@ -137,12 +71,16 @@
           "score" : {
             "type" : "integer"
           },
+          "my-vote" : {
+            "type" : "string",
+            "enum" : [ "up", "down", "none" ]
+          },
           "created-at" : {
             "description" : "UTC time, e.g. 2026-12-29T03:00:00Z",
             "type" : "string"
           }
         },
-        "required" : [ "id", "title", "body", "community", "author", "score", "created-at" ]
+        "required" : [ "id", "title", "body", "community", "author", "score", "my-vote", "created-at" ]
       },
       "readit.api.schemas.Communities" : {
         "type" : "object",
@@ -155,6 +93,56 @@
           }
         },
         "required" : [ "communities" ]
+      },
+      "readit.api.schemas.NewVote" : {
+        "type" : "object",
+        "properties" : {
+          "direction" : {
+            "type" : "string",
+            "enum" : [ "up", "down", "none" ]
+          }
+        },
+        "required" : [ "direction" ]
+      },
+      "readit.api.schemas.VoteResult" : {
+        "type" : "object",
+        "properties" : {
+          "score" : {
+            "type" : "integer"
+          },
+          "my-vote" : {
+            "type" : "string",
+            "enum" : [ "up", "down", "none" ]
+          }
+        },
+        "required" : [ "score", "my-vote" ]
+      },
+      "readit.api.schemas.Credentials" : {
+        "type" : "object",
+        "properties" : {
+          "username" : {
+            "type" : "string",
+            "maxLength" : 128
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 128
+          }
+        },
+        "required" : [ "username", "password" ]
+      },
+      "readit.api.schemas.User" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "minimum" : 1
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "username" ]
       },
       "readit.api.schemas.FeedPage" : {
         "type" : "object",
@@ -175,6 +163,45 @@
           }
         },
         "required" : [ "posts", "next-cursor" ]
+      },
+      "readit.api.schemas.NewUser" : {
+        "type" : "object",
+        "properties" : {
+          "username" : {
+            "description" : "3 to 20 letters, digits, _ or -",
+            "type" : "string",
+            "pattern" : "^[A-Za-z0-9_-]{3,20}$(?!\\n)"
+          },
+          "password" : {
+            "type" : "string",
+            "minLength" : 12,
+            "maxLength" : 128
+          }
+        },
+        "required" : [ "username", "password" ]
+      },
+      "readit.api.schemas.ApiError" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "enum" : [ "invalid", "not-logged-in", "wrong-credentials", "username-taken", "not-found", "server-error" ]
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "fields" : {
+            "description" : "Problems by field name",
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "array",
+              "items" : {
+                "type" : "string"
+              }
+            }
+          }
+        },
+        "required" : [ "code", "message" ]
       }
     }
   },
@@ -402,6 +429,77 @@
         },
         "summary" : "One post",
         "operationId" : "getPost"
+      }
+    },
+    "/api/posts/{id}/vote" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "minimum" : 1
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/readit.api.schemas.NewVote"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "The new score",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.VoteResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not logged in",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "No such post",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Invalid direction",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Set your vote on a post",
+        "description" : "Sending the same vote again changes nothing.",
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "operationId" : "vote"
       }
     },
     "/api/communities" : {
