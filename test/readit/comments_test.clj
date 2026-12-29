@@ -380,22 +380,36 @@
     (Thread/sleep 100)
     (apply f args)))
 
+(defn- be-busy
+  "Votes and comments until `finished?` holds true. Returns how many comments it wrote."
+  [user post finished?]
+  (loop [n 0]
+    (if @finished?
+      n
+      (let [direction (nth ["up" "down" "none"] (mod (+ n user) 3))
+            comment-id (inc (mod n 3))]
+        (vote! user comment-id direction)
+        (voting/vote! (test-db/connection)
+                      {:user-id user :post-id post :direction direction})
+        (write! user post comment-id)
+        (recur (inc n))))))
+
 (deftest recounting-while-people-vote-and-comment
   (let [post (add-post!)
         users (add-users! 6)
-        be-busy (fn [user]
-                  (dotimes [n 60]
-                    (let [direction (nth ["up" "down" "none"] (mod (+ n user) 3))
-                          comment-id (inc (mod n 3))]
-                      (vote! user comment-id direction)
-                      (voting/vote! (test-db/connection)
-                                    {:user-id user :post-id post :direction direction})
-                      (write! user post comment-id))))]
+        finished? (atom false)
+        ;; Nobody stops before the last recount ends, because a recount after that
+        ;; would repair any damage done by the earlier ones
+        recount (fn []
+                  (try
+                    (dotimes [_ 4] (main/recount! (test-db/connection)))
+                    (finally (reset! finished? true))))]
     (dotimes [_ 3] (write! (first users) post nil))
     (with-redefs [content/correct-scores! (slowly content/correct-scores!)
                   comments/correct-votes! (slowly comments/correct-votes!)
                   content/correct-comment-counts! (slowly content/correct-comment-counts!)]
-      (at-once (cons (fn [] (dotimes [_ 4] (main/recount! (test-db/connection))))
-                     (for [user users] #(be-busy user)))))
-    (is (= 363 (count (rows :comments))))
+      (let [[_ & written] (at-once (cons recount
+                                         (for [user users] #(be-busy user post finished?))))]
+        (is (every? pos? written))
+        (is (= (reduce + 3 written) (count (rows :comments))))))
     (is (empty? (wrong-totals)))))
