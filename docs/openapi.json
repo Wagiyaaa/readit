@@ -1,0 +1,434 @@
+{
+  "openapi" : "3.2.0",
+  "info" : {
+    "title" : "Readit API",
+    "version" : "0.1.0"
+  },
+  "components" : {
+    "securitySchemes" : {
+      "session" : {
+        "type" : "apiKey",
+        "in" : "cookie",
+        "name" : "session"
+      }
+    },
+    "schemas" : {
+      "readit.api.schemas.NewUser" : {
+        "type" : "object",
+        "properties" : {
+          "username" : {
+            "description" : "3 to 20 letters, digits, _ or -",
+            "type" : "string",
+            "pattern" : "^[A-Za-z0-9_-]{3,20}$(?!\\n)"
+          },
+          "password" : {
+            "type" : "string",
+            "minLength" : 12,
+            "maxLength" : 128
+          }
+        },
+        "required" : [ "username", "password" ]
+      },
+      "readit.api.schemas.User" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "minimum" : 1
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "username" ]
+      },
+      "readit.api.schemas.ApiError" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "enum" : [ "invalid", "not-logged-in", "wrong-credentials", "username-taken", "not-found" ]
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "fields" : {
+            "description" : "Problems by field name",
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "array",
+              "items" : {
+                "type" : "string"
+              }
+            }
+          }
+        },
+        "required" : [ "code", "message" ]
+      },
+      "readit.api.schemas.Credentials" : {
+        "type" : "object",
+        "properties" : {
+          "username" : {
+            "type" : "string",
+            "maxLength" : 128
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 128
+          }
+        },
+        "required" : [ "username", "password" ]
+      },
+      "readit.api.schemas.NewPost" : {
+        "type" : "object",
+        "properties" : {
+          "community" : {
+            "type" : "string",
+            "minLength" : 1,
+            "maxLength" : 50
+          },
+          "title" : {
+            "allOf" : [ {
+              "type" : "string",
+              "minLength" : 1,
+              "maxLength" : 300
+            }, {
+              "description" : "Must not be blank",
+              "type" : "string",
+              "pattern" : "\\S"
+            } ]
+          },
+          "body" : {
+            "type" : "string",
+            "maxLength" : 40000
+          }
+        },
+        "required" : [ "community", "title" ]
+      },
+      "readit.api.schemas.Post" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "minimum" : 1
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "community" : {
+            "type" : "string"
+          },
+          "author" : {
+            "type" : "string"
+          },
+          "score" : {
+            "type" : "integer"
+          },
+          "created-at" : {
+            "description" : "UTC time, e.g. 2026-12-29T03:00:00Z",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "title", "body", "community", "author", "score", "created-at" ]
+      },
+      "readit.api.schemas.FeedPage" : {
+        "type" : "object",
+        "properties" : {
+          "posts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/readit.api.schemas.Post"
+            }
+          },
+          "next-cursor" : {
+            "description" : "null on the last page",
+            "oneOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "posts", "next-cursor" ]
+      }
+    }
+  },
+  "paths" : {
+    "/api/users" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/readit.api.schemas.NewUser"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Signed up. Sets the session cookie.",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.User"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Username taken, ignoring case",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Invalid username or password",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Sign up and log in",
+        "operationId" : "createUser"
+      }
+    },
+    "/api/session" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/readit.api.schemas.Credentials"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Logged in. Sets the session cookie.",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.User"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Wrong username or password",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Missing username or password",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Log in",
+        "operationId" : "logIn"
+      },
+      "delete" : {
+        "responses" : {
+          "204" : {
+            "description" : "Logged out"
+          }
+        },
+        "summary" : "Log out",
+        "description" : "Also succeeds when nobody is logged in.",
+        "operationId" : "logOut"
+      }
+    },
+    "/api/me" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "The logged-in user",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.User"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not logged in",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "The logged-in user",
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "operationId" : "getMe"
+      }
+    },
+    "/api/posts" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/readit.api.schemas.NewPost"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "The new post",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.Post"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not logged in",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Invalid post or unknown community",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Create a text post",
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "operationId" : "createPost"
+      }
+    },
+    "/api/posts/{id}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "The post",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.Post"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "No such post",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "One post",
+        "operationId" : "getPost"
+      }
+    },
+    "/api/feed" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "hot", "new" ]
+          },
+          "description" : "Defaults to hot"
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "minLength" : 1,
+            "maxLength" : 200
+          },
+          "description" : "The next-cursor of the previous page"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Up to 25 posts",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.FeedPage"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Invalid sort or cursor",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/readit.api.schemas.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "One page of posts from every community",
+        "operationId" : "getFeed"
+      }
+    }
+  }
+}
