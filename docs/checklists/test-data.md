@@ -29,8 +29,8 @@ letters. No real people, brands or copied text.
   touch the database.
 - Rows are added in batches, so ten times as much doesn't need ten times the memory.
 
-Tests 1 to 11 and 13 are in `test/readit/test_data_test.clj`, and 12 in
-`web/tests/full-site.spec.ts`. `test-data` is in the module check, `modules_test.clj`.
+Tests 1 to 11 and 13 are in `test_data_test.clj` and `test_data_content_test.clj` in
+`test/readit/`, and 12 in `web/tests/full-site.spec.ts`. `test-data` is in the module check, `modules_test.clj`.
 
 | # | What must be true | Test |
 |---|---|---|
