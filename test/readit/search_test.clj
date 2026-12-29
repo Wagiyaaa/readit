@@ -608,10 +608,15 @@
   (is (= ["0" "english" "strict" "post_text"] (stored-settings))))
 
 (deftest writing-never-creates-an-index
-  (is (= 404 (index/save-post! test-db/elastic {:id 1 :title "Bread" :body ""})))
-  (is (= 404 (:status (elastic/send! test-db/elastic
-                                     {:method "GET" :timeout-ms 5000
-                                      :path (str "/" (:alias test-db/elastic))})))))
+  (let [ask (fn [method]
+              (:status (elastic/send! test-db/elastic
+                                      {:method method :timeout-ms 5000
+                                       :path (str "/" (:alias test-db/elastic))})))]
+    (try
+      (is (= 404 (index/save-post! test-db/elastic {:id 1 :title "Bread" :body ""})))
+      (is (= 404 (ask "GET")))
+      ;; An index with the alias's own name would break every later test
+      (finally (ask "DELETE")))))
 
 (deftest two-workers-starting-at-once
   (add-post! "Bread")
