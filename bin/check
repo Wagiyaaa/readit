@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs every check. Exits 0 only if all of them pass.
-# Needs Postgres (docker compose up -d --wait postgres).
+# Needs Postgres and Elasticsearch
+# (docker compose up -d --wait postgres elasticsearch).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 

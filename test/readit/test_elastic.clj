@@ -20,11 +20,14 @@
   (elastic/send! {:http (:http test-db/elastic) :url test-db/elastic-url}
                  (assoc request :timeout-ms 30000)))
 
-(defn- answer! [^HttpExchange exchange {:keys [status body]}]
-  (let [bytes (.getBytes (json/write-value-as-string body) "UTF-8")]
-    (.sendResponseHeaders exchange status (count bytes))
-    (with-open [out (.getResponseBody exchange)]
-      (.write out bytes))))
+(defn- answer!
+  "With `cut-short?`, promises more than it sends and leaves the reader waiting."
+  [^HttpExchange exchange {:keys [status body cut-short?]}]
+  (let [bytes (.getBytes (json/write-value-as-string body) "UTF-8")
+        out (.getResponseBody exchange)]
+    (.sendResponseHeaders exchange status (cond-> (count bytes) cut-short? inc))
+    (.write out bytes)
+    (if cut-short? (.flush out) (.close out))))
 
 (defn- read-request [^HttpExchange exchange]
   (let [body (slurp (.getRequestBody exchange))]

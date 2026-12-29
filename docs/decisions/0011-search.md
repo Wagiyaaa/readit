@@ -49,7 +49,7 @@ make every vote update the index.
     (`pg_try_advisory_xact_lock_shared`). If refused, it waits outside the database
     and tries again a few seconds later.
   - `rebuild-search` waits for the lock alone (`pg_advisory_xact_lock`) before it
-    reads any post. It reads the posts and moves the alias while that transaction is
+    deletes any index or reads any post. It reads the posts and moves the alias while that transaction is
     open. It runs a query on that connection right before moving the alias, and gives
     up if that fails.
   - A worker that finds the alias missing ends its batch first, which lets go of the

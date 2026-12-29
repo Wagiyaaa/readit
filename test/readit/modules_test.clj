@@ -39,6 +39,15 @@
     (testing "in src/"
       (is (empty? (mapcat #(apply violations (read-namespace %)) files))))))
 
+(deftest every-module-is-checked
+  (is (= modules
+         (->> (.listFiles (io/file "src/readit"))
+              (filter #(.isFile %))
+              (map #(str/replace (.getName %) ".clj" ""))
+              ;; These start the app and connect it to Postgres
+              (remove #{"main" "db"})
+              set))))
+
 (def test-helpers
   "Files among the tests that hold no tests themselves."
   #{"test_db.clj" "test_http.clj" "test_elastic.clj" "e2e_server.clj" "helpers.ts" "ourServer.ts"})

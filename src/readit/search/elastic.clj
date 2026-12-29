@@ -50,6 +50,11 @@
                       response)))
     response))
 
+(defn reason
+  "A short description of what went wrong, for the log."
+  [exception]
+  (or (ex-message exception) (str (class exception))))
+
 (defn json-lines
   "The format of a bulk request: one JSON value on each line."
   [values]

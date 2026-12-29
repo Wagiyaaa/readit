@@ -45,9 +45,13 @@ export async function logOut(page: Page) {
   await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
 }
 
-export async function createPostThroughApi(request: APIRequestContext, title: string) {
+export async function createPostThroughApi(
+  request: APIRequestContext,
+  title: string,
+  body = "",
+) {
   const answer = await request.post("/api/posts", {
-    data: { community: "clojure", title },
+    data: { community: "clojure", title, body },
   });
   expect(answer.status()).toBe(201);
   return (await answer.json()).id as number;
@@ -58,6 +62,40 @@ export async function scrollToEnd(page: Page) {
     await page.keyboard.press("End");
     await expect(page.getByText("You've reached the end.")).toBeVisible({ timeout: 200 });
   }).toPass();
+}
+
+/**
+ * Logging out opens the hot feed. This keeps the post out of it, because loading
+ * the post again would correct an old vote by accident.
+ */
+export async function emptyHotFeed(page: Page) {
+  await page.route("**/api/feed?sort=hot", (route) =>
+    route.fulfill({ json: { posts: [], "next-cursor": null } }),
+  );
+}
+
+/** Holds the first answer from `url` until you call `release`. */
+export async function holdFirstAnswer(page: Page, url: string | RegExp) {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const held = { count: 0 };
+  await page.route(url, async (route) => {
+    const response = await route.fetch();
+    if (held.count++ === 0) await released;
+    await route.fulfill({ response });
+  });
+  return {
+    arrived: () => expect.poll(() => held.count).toBeGreaterThan(0),
+    /** Also gives the page time to use the answer, right or wrong. */
+    async release() {
+      const answer = page.waitForResponse(url);
+      release();
+      await (await answer).finished();
+      await page.waitForTimeout(300);
+    },
+  };
 }
 
 export const titles = (page: Page) => page.getByRole("article").getByRole("heading");

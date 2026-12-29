@@ -6,6 +6,7 @@
             [readit.content :as content]
             [readit.db :as db]
             [readit.outbox :as outbox]
+            [readit.search.elastic :as elastic]
             [readit.search.index :as index]
             [readit.search.lock :as lock]))
 
@@ -29,7 +30,7 @@
     (index/delete-unused! elastic)
     ;; The new index is in use, so this rebuild worked
     (catch Exception e
-      (log/warn "The next rebuild will delete the old search index:" (str e)))))
+      (log/warn "The next rebuild will delete the old search index:" (elastic/reason e)))))
 
 (defn- fill-and-switch!
   "`tx` holds the lock alone. `db` is for changes that must be saved at once."

@@ -9,6 +9,7 @@ import {
 import { api, send, type User } from "./api";
 import { changeReader } from "./reader";
 import { forgetFeeds } from "./useFeed";
+import { forgetSearches } from "./useSearch";
 import { forgetVotes } from "./votes";
 
 type UserState = {
@@ -25,6 +26,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     // Votes on screen and in memory belong to the previous reader
     changeReader();
     forgetFeeds();
+    forgetSearches();
     forgetVotes();
     setUserState(next);
   }, []);

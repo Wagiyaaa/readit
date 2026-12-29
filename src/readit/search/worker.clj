@@ -4,6 +4,7 @@
             [next.jdbc :as jdbc]
             [readit.content :as content]
             [readit.outbox :as outbox]
+            [readit.search.elastic :as elastic]
             [readit.search.index :as index]
             [readit.search.lock :as lock]
             [readit.search.rebuild :as rebuild]))
@@ -69,7 +70,7 @@
       :more
       :locked)
     (catch Exception e
-      (log/warn "Couldn't build the search index:" (str e))
+      (log/warn "Couldn't build the search index:" (elastic/reason e))
       :rebuild-failed)))
 
 (defn- one-round!

@@ -72,3 +72,46 @@ something extra. `needs-login` answers 401 itself, or passes the request on:
 
 The app needs the database, and the server needs the app. `config` describes this
 as data, and Integrant starts the parts in that order and stops them in reverse.
+
+## Trying again with `loop` and `recur` (`src/readit/search/worker.clj`)
+
+`loop` gives names their first values. `recur` goes back to the `loop` with new
+ones. The search worker is a loop that ends when `stop` has a value:
+
+```clojure
+(loop [failures 0]
+  (when-not (realized? stop)
+    (if (work!)
+      (recur 0)
+      (recur (inc failures)))))
+```
+
+## A promise is a value that comes later (`src/readit/search/worker.clj`)
+
+`(promise)` makes an empty box, `deliver` fills it once, and `deref` waits for it.
+`deref` can also give up after some milliseconds. That makes a pause that ends early
+when someone asks the worker to stop:
+
+```clojure
+(def stop (promise))
+(deref stop 5000 nil) ; waits 5 seconds, or until (deliver stop true)
+```
+
+`(realized? stop)` looks into the box without waiting.
+
+## Calling Java (`src/readit/search/elastic.clj`)
+
+`(.send client request)` calls the method `send` on `client`, and
+`(HttpRequest/newBuilder)` calls a static method. A **type hint**, such as
+`^HttpClient`, tells Clojure the class. Usually it only makes the call faster. Here
+Java refuses the call without it, because the client's real class is private.
+
+## `some` stops at the first match (`src/readit/search/worker.clj`)
+
+`(some f items)` calls `f` on one item at a time and stops when `f` returns
+something true. The worker uses that to leave the rest of a batch alone as soon as
+Elasticsearch fails:
+
+```clojure
+(some #(= :fault (handle-row! %)) rows)
+```

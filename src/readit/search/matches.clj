@@ -53,7 +53,7 @@
       (into {} (for [{:strs [_id _score]} (get-in body ["hits" "hits"])]
                  [(parse-long _id) _score])))
     (catch Exception e
-      (log/warn "Search is unavailable:" (str e))
+      (log/warn "Search is unavailable:" (elastic/reason e))
       nil)))
 
 (defn adjusted-score

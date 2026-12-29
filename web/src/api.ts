@@ -5,6 +5,7 @@ type Schemas = components["schemas"];
 export type User = Schemas["readit.api.schemas.User"];
 export type Post = Schemas["readit.api.schemas.Post"];
 export type FeedPage = Schemas["readit.api.schemas.FeedPage"];
+export type SearchPage = Schemas["readit.api.schemas.SearchPage"];
 export type ApiError = Schemas["readit.api.schemas.ApiError"];
 export type Direction = Post["my-vote"];
 export type Sort = "hot" | "new";

@@ -245,3 +245,40 @@ $link-color-dark: #6fd0c8;
     }
   }
 }
+
+.search-box {
+  // On a phone, a row of its own below the logo and the buttons
+  order: 1;
+  flex: 1 0 100%;
+  padding-bottom: 0.6rem;
+
+  form {
+    display: flex;
+    gap: 0.35rem;
+  }
+
+  @include media-breakpoint-up(md) {
+    order: 0;
+    flex: 1 1 10rem;
+    max-width: 26rem;
+    margin-right: auto;
+    padding-bottom: 0;
+  }
+}
+
+.site-header .container-lg {
+  flex-wrap: wrap;
+
+  @include media-breakpoint-up(md) {
+    flex-wrap: nowrap;
+  }
+}
+
+.search-title {
+  overflow-wrap: anywhere;
+}
+
+.result-pages {
+  display: flex;
+  justify-content: space-between;
+}
