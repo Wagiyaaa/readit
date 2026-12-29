@@ -6,7 +6,7 @@
 
 ## Scope
 - **Match Reddit closely:** communities, text/image/link posts, nested collapsible comments, up/down votes, karma, hot/new/top/controversial sorting, search, saved posts, flair, inbox with reply emails, moderator queue and roles.
-- **Same layout and behavior, own logo, icons and colors.** The name Readit is very close to Reddit, so the README and footer say it is an unaffiliated learning project. The name lives in one config value, so it is easy to change.
+- **Look as close to Reddit as possible:** the same layout, spacing and colors, in light and dark mode. The logo, icons, artwork and font are our own or free ones, because Reddit's belong to Reddit. The name Readit is very close to Reddit, so the README and footer say it is an unaffiliated learning project. The name lives in one config value, so it is easy to change.
 - **Out:** chat, ads, awards, recommendations, mobile apps, microservices.
 
 ## Stack
@@ -46,8 +46,11 @@ You decide on designs, on anything that can't be undone, on anything that costs 
 0. **Clojure primer, alongside foundations:** short REPL exercises using Readit data: maps and vectors, pure functions, `map`/`filter`/`reduce`, threading macros, then atoms. You finished by writing the vote-score function and its tests.
    **Foundations:** repo in WSL2, Docker Compose, CI, decision records, API contract, quick proofs of Azurite uploads and a Capistrano JAR deploy.
 1. **One thin slice, one agent:** sign up → post → see it in a feed, tested and deployed. This sets the Clojure patterns everyone copies.
-2. **Voting first,** with one builder and one reviewer. Then a parallel build of comments and search. Then a redesign, before uploads and the inbox add more screens.
-3. **Parallel build:** inbox and email, moderation, flair and saved posts, dashboards.
+2. **Voting first,** with one builder and one reviewer. Then, in this order:
+   - comments and search, built in parallel
+   - community pages, joining, and member counts
+   - the redesign to look like Reddit, before uploads and the inbox add more screens
+3. **Parallel build:** inbox and email, moderation (with community rules and pinned posts), flair and saved posts, dashboards.
 4. **Prove it:** seed about 1M votes, load test, analyze results with a Clojure data library, fix the slowest queries, stop Elasticsearch mid-use, roll back a release.
 5. **Later, if you want it:** a public URL.
 
