@@ -3,7 +3,7 @@
 Design: [0009](../decisions/0009-voting.md). Rules:
 [definition of done](../definition-of-done.md).
 
-Tests 1 to 12 are in `test/readit/voting_test.clj`, and 13 to 24 in
+Tests 1 to 12 are in `test/readit/voting_test.clj`, and 13 to 25 in
 `web/tests/voting.spec.ts`. Each was seen failing when the code it protects was
 deliberately broken.
 
@@ -43,5 +43,7 @@ with the post's new `score` and `my-vote`. Every post in the API gains `my-vote`
 | 22 | Logging out while on the feed clears the votes on screen | logging out on the feed clears the votes on screen |
 | 23 | A feed that arrives after logging out isn't remembered | a feed that arrives after logging out isn't remembered |
 | 24 | A late answer to one person's vote doesn't change the next person's | one person's late answer doesn't touch the next person's vote |
+| 25 | A post that arrives after logging out doesn't bring back the previous person's vote | a post that arrives after logging out doesn't bring back its vote |
 
-Items 21 to 24 were added after an independent review found them broken.
+Items 21 to 24 were added after an independent review found them broken. It also
+found that nothing tested item 25.
