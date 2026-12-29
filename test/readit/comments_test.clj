@@ -386,8 +386,9 @@
   (loop [n 0]
     (if @finished?
       n
-      (let [direction (nth ["up" "down" "none"] (mod (+ n user) 3))
-            comment-id (inc (mod n 3))]
+      (let [comment-id (inc (mod n 3))
+            ;; A different vote each time they come back to the same comment
+            direction (nth ["up" "down" "none"] (mod (+ user (quot n 3)) 3))]
         (vote! user comment-id direction)
         (voting/vote! (test-db/connection)
                       {:user-id user :post-id post :direction direction})
