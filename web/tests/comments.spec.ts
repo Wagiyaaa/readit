@@ -37,9 +37,28 @@ async function writeThroughApi(
   return (await answer.json()).id as number;
 }
 
-/** "Reply 1", "Reply 2" and so on, in the order Best shows them. */
-const numbered = (name: string, count: number) =>
-  Array.from({ length: count }, (_, n) => `${name} ${n + 1}`);
+/**
+ * Writes "Reply 1", "Reply 2" and so on, ten at a time because there can be hundreds.
+ * Returns them in the order they were saved, which is how Best shows them.
+ */
+async function writeMany(
+  request: APIRequestContext,
+  postId: number,
+  name: string,
+  count: number,
+  parentId?: number,
+) {
+  const saved: { id: number; text: string }[] = [];
+  let next = 1;
+  async function writeSome() {
+    while (next <= count) {
+      const text = `${name} ${next++}`;
+      saved.push({ id: await writeThroughApi(request, postId, text, parentId), text });
+    }
+  }
+  await Promise.all(Array.from({ length: 10 }, writeSome));
+  return saved.sort((a, b) => a.id - b.id).map(({ text }) => text);
+}
 
 /** A new post by a new user, who stays logged in. */
 async function newPost(page: Page) {
@@ -112,8 +131,7 @@ test("a new comment in a very large thread can be reached after a reload", async
   page,
 }) => {
   const { id } = await newPost(page);
-  const others = numbered("Other", 201);
-  for (const text of others) await writeThroughApi(page.request, id, text);
+  const others = await writeMany(page.request, id, "Other", 201);
   await page.goto(`/posts/${id}`);
   await expect(bodies(page)).toHaveCount(200);
   await writeOnPage(page, "Brand new");
@@ -236,8 +254,7 @@ test("More replies puts hidden replies in place, also after writing one", async 
   const { id } = await newPost(page);
   const parent = await writeThroughApi(page.request, id, "Parent");
   await writeThroughApi(page.request, id, "Neighbour");
-  const replies = numbered("Reply", 205);
-  for (const text of replies) await writeThroughApi(page.request, id, text, parent);
+  const replies = await writeMany(page.request, id, "Reply", 205, parent);
   await page.goto(`/posts/${id}`);
   // Of the 200 shown, one is the parent and one the neighbour
   await expect(bodies(page)).toHaveText([
@@ -256,16 +273,14 @@ test("More replies puts hidden replies in place, also after writing one", async 
     "Neighbour",
   ]);
   await expect(moreReplies(page)).toHaveCount(0);
-  await expect(comment(page, "Parent")).toContainText("Reply 205");
+  await expect(comment(page, "Parent")).toContainText(replies.at(-1) ?? "");
 });
 
 test("More replies reaches old comments below a very busy new one", async ({ page }) => {
   const { id } = await newPost(page);
-  const old = numbered("Old", 50);
-  for (const text of old) await writeThroughApi(page.request, id, text);
+  const old = await writeMany(page.request, id, "Old", 50);
   const busy = await writeThroughApi(page.request, id, "Busy");
-  const replies = numbered("Reply", 250);
-  for (const text of replies) await writeThroughApi(page.request, id, text, busy);
+  const replies = await writeMany(page.request, id, "Reply", 250, busy);
   const newestFirst = (texts: string[]) => [...texts].reverse();
 
   await page.goto(`/posts/${id}?sort=new`);
@@ -275,7 +290,7 @@ test("More replies reaches old comments below a very busy new one", async ({ pag
 
   // The first answer repeats the busy comment, so the page must ask again by itself
   await page.getByRole("button", { name: "More replies (50)" }).click();
-  await expect(comment(page, "Old 1")).toBeVisible();
+  await expect(comment(page, old[0] ?? "")).toBeVisible();
   await expect(page.getByRole("button", { name: "More replies (50)" })).toHaveCount(0);
   await moreReplies(page).click();
   await expect(moreReplies(page)).toHaveCount(0);
@@ -289,8 +304,7 @@ test("More replies reaches old comments below a very busy new one", async ({ pag
 
 test("replies to a comment written here can be reached", async ({ page }) => {
   const { id } = await newPost(page);
-  const others = numbered("Other", 201);
-  for (const text of others) await writeThroughApi(page.request, id, text);
+  const others = await writeMany(page.request, id, "Other", 201);
   await page.goto(`/posts/${id}`);
   await expect(bodies(page)).toHaveCount(200);
   const written = page.waitForResponse(
@@ -299,23 +313,19 @@ test("replies to a comment written here can be reached", async ({ page }) => {
   await writeOnPage(page, "Written here");
   const parent = (await (await written).json()).id;
   await expect(bodies(page).first()).toHaveText("Written here");
-  // Someone answers, 11 levels deep, before the list brings our own comment
-  let above = parent;
-  const answers = numbered("Answer", 11);
-  for (const text of answers)
-    above = await writeThroughApi(page.request, id, text, above);
+  // More answers than fit, before the list brings our own comment
+  const answers = await writeMany(page.request, id, "Answer", 200, parent);
 
   await moreReplies(page).click();
-  await expect(comment(page, "Written here")).toContainText("Answer 9");
-  await moreReplies(page).click();
+  await expect(comment(page, "Written here")).toContainText(answers[197] ?? "");
+  await page.getByRole("button", { name: "More replies (2)" }).click();
   await expect(bodies(page)).toHaveText(["Written here", ...answers, ...others]);
   await expect(moreReplies(page)).toHaveCount(0);
 });
 
 test("if more replies can't be loaded, you can try again", async ({ page }) => {
   const { id } = await newPost(page);
-  const others = numbered("Other", 201);
-  for (const text of others) await writeThroughApi(page.request, id, text);
+  const others = await writeMany(page.request, id, "Other", 201);
   await page.goto(`/posts/${id}`);
   await expect(bodies(page)).toHaveCount(200);
   await page.route("**/comments?*", (route) => route.abort());
@@ -598,7 +608,7 @@ test("HTML in a comment shows as text", async ({ page }) => {
 
 test("a thread 25 levels deep fits on a phone @phone", async ({ page }) => {
   const { id } = await newPost(page);
-  const levels = numbered("Level", 25);
+  const levels = Array.from({ length: 25 }, (_, n) => `Level ${n + 1}`);
   let above: number | undefined;
   for (const text of levels) {
     above = await writeThroughApi(
