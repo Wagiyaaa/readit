@@ -49,10 +49,13 @@ test("the long thread can be opened to its last reply", async ({ page }) => {
   await expect(comments).toHaveCount(200);
 
   const more = page.getByRole("button", { name: /^More replies/ });
-  await expect(async () => {
-    while ((await more.count()) > 0) await more.first().click();
-    await expect(comments).toHaveCount(600, { timeout: 200 });
-  }).toPass();
+  for (let shown = 200; shown < 600; shown = await comments.count()) {
+    await more.first().click();
+    // Before the next click, because the answer can take this button away
+    await expect.poll(() => comments.count(), { intervals: [50] }).not.toBe(shown);
+  }
+  await expect(comments).toHaveCount(600);
+  await expect(more).toHaveCount(0);
   // The end of a story that goes 26 levels down
   await expect(page.getByText("The end. The goose lived for")).toBeVisible();
   await fitsTheScreen(page);
