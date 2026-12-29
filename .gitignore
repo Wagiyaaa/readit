@@ -3,7 +3,7 @@
 .clj-kondo/.cache/
 .lsp/
 .calva/
-target/
+/target/
 node_modules/
 .env
 deploy/.keys/

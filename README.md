@@ -30,9 +30,8 @@ bin/check                      # everything below, in one go
 clojure -X:test                # backend tests; need Postgres
 clojure -M:lint
 clojure -M:fmt check
-cd web
-npm run check                  # lint, formatting and types
-npm run build && npm run e2e   # browser tests; run bin/check once first
+npm --prefix web run check     # lint, formatting and types
+bin/e2e                        # browser tests
 ```
 
 After changing the API, run `clojure -X:openapi`, then `npm run api-types` in
