@@ -113,6 +113,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/posts/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Up to 200 of a post's comments */
+        get: operations["listComments"];
+        put?: never;
+        /** Write a comment or a reply */
+        post: operations["createComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete your own comment
+         * @description Erases the text. Deleting it again changes nothing.
+         */
+        delete: operations["deleteComment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comments/{id}/vote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set your vote on a comment
+         * @description Sending the same vote again changes nothing.
+         */
+        put: operations["voteOnComment"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/communities": {
         parameters: {
             query?: never;
@@ -167,6 +225,7 @@ export interface components {
             score: number;
             /** @enum {string} */
             "my-vote": "up" | "down" | "none";
+            "comment-count": number;
             /** @description UTC time, e.g. 2026-12-29T03:00:00Z */
             "created-at": string;
         };
@@ -182,6 +241,23 @@ export interface components {
             /** @enum {string} */
             "my-vote": "up" | "down" | "none";
         };
+        "readit.api.schemas.Comment": {
+            id: number;
+            /** @description null at the top level */
+            "parent-id": number | null;
+            /** @description null if deleted, or if the name can't be loaded */
+            author: string | null;
+            /** @description null if deleted */
+            body: string | null;
+            deleted: boolean;
+            score: number;
+            /** @enum {string} */
+            "my-vote": "up" | "down" | "none";
+            /** @description UTC time, e.g. 2026-12-29T03:00:00Z */
+            "created-at": string;
+            /** @description Replies below it that aren't in this answer and aren't below another comment in it */
+            "hidden-replies": number;
+        };
         "readit.api.schemas.Credentials": {
             username: string;
             password: string;
@@ -189,6 +265,12 @@ export interface components {
         "readit.api.schemas.User": {
             id: number;
             username: string;
+        };
+        "readit.api.schemas.CommentPage": {
+            /** @description Each comment directly before its replies */
+            comments: components["schemas"]["readit.api.schemas.Comment"][];
+            /** @description Comments left after these that aren't below one of them */
+            hidden: number;
         };
         "readit.api.schemas.FeedPage": {
             posts: components["schemas"]["readit.api.schemas.Post"][];
@@ -200,9 +282,14 @@ export interface components {
             username: string;
             password: string;
         };
+        "readit.api.schemas.NewComment": {
+            body: string;
+            /** @description The comment this one answers */
+            "parent-id"?: number;
+        };
         "readit.api.schemas.ApiError": {
             /** @enum {string} */
-            code: "invalid" | "not-logged-in" | "wrong-credentials" | "username-taken" | "not-found" | "server-error";
+            code: "invalid" | "not-logged-in" | "wrong-credentials" | "username-taken" | "not-allowed" | "not-found" | "server-error";
             message: string;
             /** @description Problems by field name */
             fields?: {
@@ -456,6 +543,206 @@ export interface operations {
                 };
             };
             /** @description No such post */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["readit.api.schemas.ApiError"];
+                };
+            };
+            /** @description Invalid direction */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["readit.api.schemas.ApiError"];
+                };
+            };
+        };
+    };
+    listComments: {
+        parameters: {
+            query?: {
+                /** @description Defaults to best */
+                sort?: "best" | "top" | "new";
+                /** @description Only the replies below this comment */
+                parent?: number;
+                /** @description How many of the first direct replies to leave out */
+                skip?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The comments, in the order to show them */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["readit.api.schemas.CommentPage"];
+                };
+            };
+            /** @description No such post, or no such parent on it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["readit.api.schemas.ApiError"];
+                };
+            };
+            /** @description Invalid sort, parent or skip */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["readit.api.schemas.ApiError"];
+                };
+            };
+        };
+    };
+    createComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["readit.api.schemas.NewComment"];
+            };
+        };
+        responses: {
+            /** @description The new comment */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["readit.api.schemas.Comment"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["readit.api.schemas.ApiError"];
+                };
+            };
+            /** @description No such post */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["readit.api.schemas.ApiError"];
+                };
+            };
+            /** @description Invalid text, or a parent that can't be answered */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["readit.api.schemas.ApiError"];
+                };
+            };
+        };
+    };
+    deleteComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["readit.api.schemas.ApiError"];
+                };
+            };
+            /** @description Someone else's comment */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["readit.api.schemas.ApiError"];
+                };
+            };
+            /** @description No such comment */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["readit.api.schemas.ApiError"];
+                };
+            };
+        };
+    };
+    voteOnComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["readit.api.schemas.NewVote"];
+            };
+        };
+        responses: {
+            /** @description The new score */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["readit.api.schemas.VoteResult"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["readit.api.schemas.ApiError"];
+                };
+            };
+            /** @description No such comment, or it is deleted */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -40,8 +40,37 @@
       (f))
     @queries))
 
+(defn at-once
+  "Runs every function at the same moment and returns their results."
+  [functions]
+  (let [start (promise)
+        results (mapv (fn [f] (future @start (f))) functions)]
+    (deliver start true)
+    (mapv deref results)))
+
+(defn add-users!
+  "Faster than signing up, which hashes a password. Returns the new ids."
+  [n]
+  (map :id (db/query (connection)
+                     {:insert-into :users
+                      :values (for [_ (range n)]
+                                {:username (str (random-uuid)) :password-hash "none"})
+                      :returning [:id]})))
+
+(defn add-post!
+  "Returns the id of a new post by a new user."
+  ([] (add-post! "2026-01-01T12:00:00Z"))
+  ([created-at]
+   (let [[author] (add-users! 1)]
+     (:id (db/query-one (connection)
+                        {:insert-into :posts
+                         :values [{:community-id 1 :author-id author :title "Post" :body ""
+                                   :created-at [:cast created-at :timestamptz]}]
+                         :returning [:id]})))))
+
 (defn empty-tables
   "Use as a fixture, so every test starts without users or posts."
   [test]
-  (jdbc/execute-one! @pool ["truncate users, sessions, posts, votes restart identity"])
+  (jdbc/execute-one! @pool ["truncate users, sessions, posts, votes, comments,
+                              comment_votes restart identity"])
   (test))

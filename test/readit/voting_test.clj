@@ -3,40 +3,13 @@
   (:require [clojure.test :refer [are deftest is testing use-fixtures]]
             [readit.content :as content]
             [readit.db :as db]
-            [readit.test-db :as test-db]
+            [readit.test-db :as test-db :refer [add-post! add-users! at-once]]
             [readit.test-http :refer [code cookie create-post get-feed send-request
                                       sign-up vote]]
             [readit.voting :as voting]
             [readit.voting.score :as score]))
 
 (use-fixtures :each test-db/empty-tables)
-
-(defn at-once
-  "Runs every function at the same moment and returns their results."
-  [functions]
-  (let [start (promise)
-        results (mapv (fn [f] (future @start (f))) functions)]
-    (deliver start true)
-    (mapv deref results)))
-
-(defn add-users!
-  "Faster than signing up, which hashes a password. Returns the new ids."
-  [n]
-  (map :id (db/query (test-db/connection)
-                     {:insert-into :users
-                      :values (for [_ (range n)]
-                                {:username (str (random-uuid)) :password-hash "none"})
-                      :returning [:id]})))
-
-(defn add-post!
-  ([] (add-post! "2026-01-01T12:00:00Z"))
-  ([created-at]
-   (let [[author] (add-users! 1)]
-     (:id (db/query-one (test-db/connection)
-                        {:insert-into :posts
-                         :values [{:community-id 1 :author-id author :title "Post" :body ""
-                                   :created-at [:cast created-at :timestamptz]}]
-                         :returning [:id]})))))
 
 (defn vote! [user-id post-id direction]
   (voting/vote! (test-db/connection)
