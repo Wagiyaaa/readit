@@ -147,6 +147,22 @@ test("logged out, the sign-up panel is on the left", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Sign up" })).toBeVisible();
 });
 
+test("the menu works when the browser refuses to store anything", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new Error("denied");
+      },
+    });
+  });
+  await page.setViewportSize(wide);
+  await signUp(page);
+  const fold = sideMenu(page).getByRole("button", { name: "Menu" });
+  await expect(fold).toHaveAttribute("aria-expanded", "true");
+  await fold.click();
+  await expect(fold).toHaveAttribute("aria-expanded", "false");
+});
+
 test("the menu folds, and stays folded after a reload", async ({ page }) => {
   await signUp(page);
   const home = sideMenu(page).getByRole("link", { name: "Home" });
