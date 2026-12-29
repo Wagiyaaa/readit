@@ -17,12 +17,15 @@
    [:username [:string {:max 128}]]
    [:password [:string {:max 128}]]])
 
+(def NotBlank
+  [:re {:description "Must not be blank" :error/message "Must not be blank"} #"\S"])
+
 (def NewPost
   [:map
    [:community [:string {:min 1 :max 50}]]
    [:title [:and
             [:string {:min 1 :max 300}]
-            [:re {:description "Must not be blank"} #"\S"]]]
+            NotBlank]]
    [:body {:optional true} [:string {:max 40000}]]])
 
 (def Direction [:enum "up" "down" "none"])
@@ -40,7 +43,30 @@
 (def PostPath
   [:map [:id [:int {:min 1}]]])
 
+(def NewComment
+  [:map
+   [:body [:and
+           [:string {:min 1 :max 10000}]
+           NotBlank]]
+   [:parent-id {:optional true :description "The comment this one answers"}
+    [:int {:min 1}]]])
+
+(def CommentPath
+  [:map [:id [:int {:min 1}]]])
+
+(def ThreadQuery
+  [:map
+   [:sort {:optional true :description "Defaults to best"} [:enum "best" "top" "new"]]
+   [:parent {:optional true :description "Only the replies below this comment"}
+    [:int {:min 1}]]
+   [:skip {:optional true
+           :description "How many of the first direct replies to leave out"}
+    [:int {:min 0}]]])
+
 ;; What the API returns
+
+(def Time
+  [:string {:description "UTC time, e.g. 2026-12-29T03:00:00Z"}])
 
 (def User
   [:map
@@ -56,7 +82,27 @@
    [:author [:maybe {:description "null if the name can't be loaded"} :string]]
    [:score :int]
    [:my-vote Direction]
-   [:created-at [:string {:description "UTC time, e.g. 2026-12-29T03:00:00Z"}]]])
+   [:comment-count :int]
+   [:created-at Time]])
+
+(def Comment
+  [:map
+   [:id [:int {:min 1}]]
+   [:parent-id [:maybe {:description "null at the top level"} [:int {:min 1}]]]
+   [:author [:maybe {:description "null if deleted, or if the name can't be loaded"}
+             :string]]
+   [:body [:maybe {:description "null if deleted"} :string]]
+   [:deleted :boolean]
+   [:score :int]
+   [:my-vote Direction]
+   [:created-at Time]
+   [:hidden-replies
+    [:int {:description "Replies below it that aren't in this answer and aren't below another comment in it"}]]])
+
+(def CommentPage
+  [:map
+   [:comments [:vector {:description "Each comment directly before its replies"} #'Comment]]
+   [:hidden [:int {:description "Comments left after these that aren't below one of them"}]]])
 
 (def VoteResult
   [:map
@@ -74,7 +120,7 @@
 (def ApiError
   [:map
    [:code [:enum "invalid" "not-logged-in" "wrong-credentials"
-           "username-taken" "not-found" "server-error"]]
+           "username-taken" "not-allowed" "not-found" "server-error"]]
    [:message :string]
    [:fields {:optional true :description "Problems by field name"}
     [:map-of :string [:vector :string]]]])

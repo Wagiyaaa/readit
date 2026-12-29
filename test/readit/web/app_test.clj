@@ -64,7 +64,8 @@
         response (create-post session "Hello")
         post (:body response)]
     (is (= 201 (:status response)))
-    (is (= {:id 1 :title "Hello" :body "" :community "clojure" :author "ana" :score 0 :my-vote "none"}
+    (is (= {:id 1 :title "Hello" :body "" :community "clojure" :author "ana" :score 0 :my-vote "none"
+            :comment-count 0}
            (dissoc post :created-at)))
     (is (= post (:body (send-request :get "/api/posts/1"))))
     (are [expected actual] (= expected (code actual))

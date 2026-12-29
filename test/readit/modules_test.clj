@@ -4,7 +4,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]))
 
-(def modules #{"identity" "communities" "content" "voting" "feed"})
+(def modules #{"identity" "communities" "content" "comments" "voting" "feed" "threads"})
 
 (defn private-module
   "The module that `namespace` is a private part of, or nil. For example,

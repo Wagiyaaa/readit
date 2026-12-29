@@ -69,6 +69,47 @@
                        404 (error "No such post")
                        422 (error "Invalid direction")}
            :handler (handlers :vote)}}]
+   ["/posts/:id/comments"
+    {:get {:summary "Up to 200 of a post's comments"
+           :openapi {:operationId "listComments"}
+           :parameters {:path #'schemas/PostPath
+                        :query #'schemas/ThreadQuery}
+           :responses {200 {:description "The comments, in the order to show them"
+                            :body #'schemas/CommentPage}
+                       404 (error "No such post, or no such parent on it")
+                       422 (error "Invalid sort, parent or skip")}
+           :handler (handlers :list-comments)}
+     :post {:summary "Write a comment or a reply"
+            :openapi (merge needs-login needs-body {:operationId "createComment"})
+            :parameters {:path #'schemas/PostPath
+                         :body #'schemas/NewComment}
+            :responses {201 {:description "The new comment"
+                             :body #'schemas/Comment}
+                        401 (error "Not logged in")
+                        404 (error "No such post")
+                        422 (error "Invalid text, or a parent that can't be answered")}
+            :handler (handlers :create-comment)}}]
+   ["/comments/:id"
+    {:delete {:summary "Delete your own comment"
+              :description "Erases the text. Deleting it again changes nothing."
+              :openapi (merge needs-login {:operationId "deleteComment"})
+              :parameters {:path #'schemas/CommentPath}
+              :responses {204 {:description "Deleted"}
+                          401 (error "Not logged in")
+                          403 (error "Someone else's comment")
+                          404 (error "No such comment")}
+              :handler (handlers :delete-comment)}}]
+   ["/comments/:id/vote"
+    {:put {:summary "Set your vote on a comment"
+           :description "Sending the same vote again changes nothing."
+           :openapi (merge needs-login needs-body {:operationId "voteOnComment"})
+           :parameters {:path #'schemas/CommentPath
+                        :body #'schemas/NewVote}
+           :responses {200 {:description "The new score" :body #'schemas/VoteResult}
+                       401 (error "Not logged in")
+                       404 (error "No such comment, or it is deleted")
+                       422 (error "Invalid direction")}
+           :handler (handlers :vote-on-comment)}}]
    ["/communities"
     {:get {:summary "The names of all communities"
            :openapi {:operationId "listCommunities"}

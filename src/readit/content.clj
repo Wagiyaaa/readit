@@ -3,7 +3,8 @@
   (:require [readit.db :as db]))
 
 (def ^:private columns
-  [:id :community-id :author-id :title :body :score :created-at :hot-rank])
+  [:id :community-id :author-id :title :body :score :comment-count
+   :created-at :hot-rank])
 
 (defn create-post!
   "`post` has :community-id, :author-id, :title and :body."
@@ -23,17 +24,30 @@
                             :where [:= :id id]
                             :returning [:score]})))
 
-(defn correct-scores!
-  "`scores` maps post ids to their right score; posts not in it should have 0.
-  Returns how many posts were wrong."
-  [db scores]
-  (let [wrong (for [{:keys [id score]} (db/query db {:select [:id :score] :from [:posts]})
-                    :let [right (get scores id 0)]
-                    :when (not= score right)]
-                {:id id :score right})]
-    (doseq [{:keys [id score]} wrong]
-      (db/query-one db {:update :posts :set {:score score} :where [:= :id id]}))
+(defn change-comment-count!
+  "Adds `change` to the post's number of comments."
+  [db id change]
+  (db/query-one db {:update :posts
+                    :set {:comment-count [:+ :comment-count change]}
+                    :where [:= :id id]}))
+
+(defn- correct!
+  "`totals` maps post ids to the right number for `column`; posts not in it should
+  have 0. Returns how many posts were wrong."
+  [db column totals]
+  (let [wrong (for [{:keys [id] :as post} (db/query db {:select [:id column] :from [:posts]})
+                    :let [right (get totals id 0)]
+                    :when (not= right (get post column))]
+                {:id id :right right})]
+    (doseq [{:keys [id right]} wrong]
+      (db/query-one db {:update :posts :set {column right} :where [:= :id id]}))
     (count wrong)))
+
+(defn correct-scores! [db scores]
+  (correct! db :score scores))
+
+(defn correct-comment-counts! [db counts]
+  (correct! db :comment-count counts))
 
 (def sort-columns {"hot" :hot-rank, "new" :created-at})
 
