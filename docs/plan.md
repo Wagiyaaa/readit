@@ -1,6 +1,8 @@
 # Plan: Readit, a close Reddit clone in Clojure, on the pictured stack, at no cost
 
-**Changed since the last draft:** the job post says the core app is Clojure, so the backend is now Clojure, not Rails. Capistrano stays, purely as the deploy tool. Your answers are included: close to Reddit, public GitHub repo, local demo first.
+**Changed on 2026-12-29:** Readit is now a system design project. You make the design decisions, Claude writes the code, and Clojure practice moves out of this repo. See "How we work".
+
+**Changed earlier:** the job post says the core app is Clojure, so the backend is now Clojure, not Rails. Capistrano stays, purely as the deploy tool. Your answers are included: close to Reddit, public GitHub repo, local demo first.
 
 ## Scope
 - **Match Reddit closely:** communities, text/image/link posts, nested collapsible comments, up/down votes, karma, hot/new/top/controversial sorting, search, saved posts, flair, inbox with reply emails, moderator queue and roles.
@@ -22,6 +24,13 @@
 - **Votes:** one row per user and target by database constraint, safe under concurrent requests. **Feeds:** stored hot rank and cursor pagination. **Comments:** tree paths loaded in one bounded query.
 - **No Redis or Kafka** until a measurement justifies it.
 
+## How we work
+For each feature:
+1. Claude brings the problem, two or three options, and what each one costs.
+2. You choose. The choice and its reasons go in `docs/decisions/`.
+3. Claude builds and tests it, then opens a PR with a short walkthrough of how data moves through the system.
+4. We try to break it, and see whether the design holds.
+
 ## How the agents work
 - **Claude Code agent teams:** agents message each other and share a task list. The feature is experimental, so GitHub Issues and repo docs hold the lasting record.
 - **One lead plus three teammates:** backend/data, frontend, and platform/search/tests. A fresh reviewer who wrote none of the code checks each PR.
@@ -29,7 +38,7 @@
 - **Cost:** teams use far more of your Claude allowance than one session. We go parallel only from phase 2, and drop to one agent if limits bite.
 
 ## Phases, each ending in something that runs
-0. **Clojure primer, alongside foundations:** short REPL exercises using Readit data: maps and vectors, pure functions, `map`/`filter`/`reduce`, threading macros, then atoms. You finish by writing the vote-score function and its tests.
+0. **Clojure primer, alongside foundations:** short REPL exercises using Readit data: maps and vectors, pure functions, `map`/`filter`/`reduce`, threading macros, then atoms. You finished by writing the vote-score function and its tests.
    **Foundations:** repo in WSL2, Docker Compose, CI, decision records, API contract, quick proofs of Azurite uploads and a Capistrano JAR deploy.
 1. **One thin slice, one agent:** sign up → post → see it in a feed, tested and deployed. This sets the Clojure patterns everyone copies.
 2. **Parallel build:** comments, votes and karma; feed and post UI; search and uploads.
@@ -43,7 +52,8 @@
 - Short decision records state the rejected option and its cost. The README shows measured before/after numbers and known limits.
 
 ## Making it count for this job
-- **You must be able to explain it.** You are new to Clojure and functional programming, so each phase ends with a walkthrough, and you write one small piece yourself: score (0), hot ranking (1), comment tree (2), a permission rule (3). Agents leave those pieces to you and review your PRs.
+- **You must be able to explain it.** Each phase ends with a walkthrough, and you explain one important piece of its code back: hot ranking (1), comment tree (2), a permission rule (3).
+- **Clojure practice happens separately,** in its own repo. The job's core app is Clojure, so design knowledge alone isn't enough.
 - **Code stays beginner-readable:** small functions, plain maps, no custom macros, and a `docs/clojure-notes.md` explaining each new idea where Readit first uses it.
 - **The post also asks for debugging, documentation and support.** We keep a runbook and write up two or three real bugs: symptom, cause, fix.
 - The README says plainly that AI agents helped build it, and how you directed them.
@@ -53,4 +63,4 @@
 - To install in WSL2: a JDK, the Clojure CLI, Node, Ruby (for Capistrano only), Claude Code and the GitHub CLI. You sign in to GitHub yourself.
 
 ## Next step
-- No open questions. Say "start" and I begin phase 0, checking with you before installing anything in WSL2 or creating the GitHub repo.
+Phase 0 is done. Phase 1 starts with three design decisions: how the feed is ordered, how paging works, and how modules are kept apart.
