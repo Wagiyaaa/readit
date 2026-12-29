@@ -1,5 +1,6 @@
 import { type SubmitEvent, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { SearchIcon } from "./icons";
 
 /** Shows the words of the search on screen, and opens the results of a new one. */
 export function SearchBox() {
@@ -25,18 +26,18 @@ export function SearchBox() {
   return (
     <search className="search-box">
       <form onSubmit={submit}>
+        <img src="/icon.svg" alt="" />
         <input
           type="search"
-          className="form-control form-control-sm"
           aria-label="Search posts"
-          placeholder="Search posts"
+          placeholder="Search Readit"
           maxLength={200}
           enterKeyHint="search"
           value={words}
           onChange={(event) => setWords(event.target.value)}
         />
-        <button type="submit" className="btn btn-sm btn-primary">
-          Search
+        <button type="submit" className="round-button" aria-label="Search">
+          <SearchIcon />
         </button>
       </form>
     </search>

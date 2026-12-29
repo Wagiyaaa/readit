@@ -1,9 +1,11 @@
 import type { Page, Route } from "@playwright/test";
 import {
+  accountMenu,
   createPostThroughApi,
   emptyHotFeed,
   expect,
   fillAccountForm,
+  header,
   holdFirstAnswer,
   logOut,
   signUp,
@@ -257,10 +259,10 @@ test("one person's late answer doesn't touch the next person's vote", async ({
   await logOut(page);
 
   // Move around inside the page, because a reload would forget everything
-  await page.getByRole("link", { name: "Sign up" }).click();
+  await header(page).getByRole("link", { name: "Sign Up" }).click();
   await fillAccountForm(page, uniqueName());
   await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+  await expect(accountMenu(page)).toBeVisible();
   await page.locator(`a[href="/posts/${id}"]`).click();
   await expectVote(page, "1 point", "none");
   await up(page).click();

@@ -1,0 +1,121 @@
+.comments {
+  padding: 8px 16px;
+  // Keeps the heading clear of the bar at the top
+  scroll-margin-top: $header-height;
+  overflow-wrap: anywhere;
+
+  h2 {
+    margin: 8px 0 12px;
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+
+  .tabs {
+    height: 48px;
+    margin-bottom: 12px;
+    padding: 0;
+  }
+}
+
+.comment-box {
+  display: block;
+  padding: 10px 16px;
+  border: 1px solid var(--outline);
+  border-radius: 999px;
+  color: var(--text-quiet);
+
+  &:hover {
+    border-color: var(--text-quiet);
+    color: var(--text-quiet);
+    text-decoration: none;
+  }
+}
+
+.comment-form {
+  margin-block: 8px 12px;
+
+  textarea {
+    margin-bottom: 8px;
+  }
+}
+
+.comment-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comment {
+  margin-top: 12px;
+}
+
+.indented {
+  padding-left: 6px;
+  border-left: 1px solid var(--outline);
+
+  @media (width >= 768px) {
+    margin-left: 11px;
+    padding-left: 20px;
+  }
+}
+
+.comment-meta {
+  color: var(--text-quiet);
+  font-size: 0.75rem;
+
+  strong {
+    color: var(--text-strong);
+    font-weight: 600;
+  }
+}
+
+.comment-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 8px;
+  padding: 0;
+  border: 1px solid var(--outline);
+  border-radius: 50%;
+  background: none;
+  color: var(--text-menu);
+  vertical-align: middle;
+
+  &:hover {
+    background: var(--control);
+  }
+
+  .icon {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+}
+
+.comment-body {
+  margin: 6px 0;
+  white-space: pre-wrap;
+}
+
+.comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  margin-left: -8px;
+
+  // Quieter than under a post, unless you voted
+  .voted-none {
+    background: none;
+    color: var(--text-quiet);
+  }
+
+  .problem {
+    flex-basis: 100%;
+    padding-left: 8px;
+  }
+}
+
+.more-replies {
+  margin: 8px 0 0 -8px;
+}

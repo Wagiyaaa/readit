@@ -1,0 +1,68 @@
+// The names are explained in DESIGN.md. Dark was measured from Reddit. Light is a guess.
+:root {
+  --page: #fff;
+  --panel: #f6f8f9;
+  --control: #e5ebee;
+  --control-hover: #d7dfe3;
+  --post-hover: #f6f8f9;
+  --outline: #c6ced2;
+  --divider: #e4e8ea;
+  --text-strong: #181c1f;
+  --text-menu: #2a3236;
+  --text: #333d42;
+  --text-quiet: #576771;
+  --heading-quiet: #576771;
+  --link: #0045ac;
+  --problem: #b3261e;
+
+  @media (prefers-color-scheme: dark) {
+    --page: #0e1113;
+    --panel: #000;
+    --control: #2a3236;
+    --control-hover: #333d42;
+    --post-hover: #181c1f;
+    --outline: #3e4142;
+    --divider: #26282a;
+    --text-strong: #eef1f3;
+    --text-menu: #dbe4e9;
+    --text: #b7cad4;
+    --text-quiet: #8ba2ad;
+    --heading-quiet: #748791;
+    --link: #648efc;
+    --problem: #ff9d8f;
+  }
+
+  // The same in both, always with white on top
+  --action: #d93900;
+  --action-hover: #ae2c00;
+  --downvote: #6a5cff;
+  --downvote-hover: #5344e0;
+  --on-action: #fff;
+
+  // Behind the letters that stand in for photos
+  --picture-1: #c2410c;
+  --picture-2: #0f766e;
+  --picture-3: #7c3aed;
+  --picture-4: #b4233c;
+  --picture-5: #1d6fb8;
+  --picture-6: #a21caf;
+  --picture-7: #47752c;
+  --picture-8: #8a5a00;
+
+  // Bootstrap's form fields and page use these
+  --bs-body-bg: var(--page);
+  --bs-body-color: var(--text);
+  --bs-secondary-color: var(--text-quiet);
+  --bs-heading-color: var(--text-strong);
+  --bs-border-color: var(--outline);
+  --bs-form-invalid-color: var(--problem);
+  --bs-form-invalid-border-color: var(--problem);
+}
+
+a {
+  color: var(--link);
+
+  &:hover {
+    color: var(--link);
+  }
+}

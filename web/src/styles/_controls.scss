@@ -1,0 +1,196 @@
+// Named as well, because Bootstrap takes the outline away from its own controls
+:focus-visible,
+.btn:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-filled {
+  fill: currentcolor;
+}
+
+.btn {
+  --bs-btn-padding-x: 0.75rem;
+  --bs-btn-padding-y: 0.5625rem;
+  --bs-btn-font-weight: 600;
+  --bs-btn-border-radius: 999px;
+  --bs-btn-line-height: 1.25rem;
+
+  white-space: nowrap;
+
+  // Instead of Bootstrap's soft glow, focus shows as the outline above
+  &:focus-visible {
+    box-shadow: none;
+  }
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--action);
+  --bs-btn-border-color: var(--action);
+  --bs-btn-hover-bg: var(--action-hover);
+  --bs-btn-hover-border-color: var(--action-hover);
+  --bs-btn-active-bg: var(--action-hover);
+  --bs-btn-active-border-color: var(--action-hover);
+}
+
+.btn-grey {
+  --bs-btn-color: var(--text-strong);
+  --bs-btn-bg: var(--control);
+  --bs-btn-hover-color: var(--text-strong);
+  --bs-btn-hover-bg: var(--control-hover);
+  --bs-btn-active-color: var(--text-strong);
+  --bs-btn-active-bg: var(--control-hover);
+}
+
+.btn-link {
+  --bs-btn-color: var(--text);
+  --bs-btn-hover-color: var(--text-strong);
+  --bs-btn-active-color: var(--text-strong);
+}
+
+.round-button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-menu);
+
+  &:hover {
+    background: var(--control);
+  }
+}
+
+.text-button {
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-quiet);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+
+  &:hover {
+    background: var(--control);
+    color: var(--text-strong);
+  }
+}
+
+// The grey, round controls under a post
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--control);
+  color: var(--text-strong);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+
+  &:hover {
+    background: var(--control-hover);
+    color: var(--text-strong);
+    text-decoration: none;
+  }
+
+  .icon {
+    width: 1rem;
+    height: 1rem;
+    stroke-width: 1.7;
+  }
+}
+
+.picture {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--on-action);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.small-heading {
+  color: var(--text-quiet);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+  text-transform: uppercase;
+}
+
+.form-control,
+.form-select {
+  min-height: 42px;
+  border-radius: 1rem;
+  background-color: var(--control);
+  border-color: transparent;
+  color: var(--text-strong);
+
+  &:focus {
+    background-color: var(--control);
+    border-color: var(--link);
+    box-shadow: none;
+    color: var(--text-strong);
+  }
+}
+
+.problem {
+  color: var(--problem);
+  font-size: 0.75rem;
+}
+
+.quiet {
+  color: var(--text-quiet);
+}
+
+.error-message {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--problem);
+  border-radius: 1rem;
+  color: var(--text-strong);
+}
+
+// A message that floats at the bottom of the window for a moment
+.notice {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 20;
+  translate: -50%;
+  padding: 0.75rem 1.25rem;
+  border-radius: 999px;
+  background: var(--text-strong);
+  color: var(--page);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 30%);
+  font-weight: 600;
+  white-space: nowrap;
+
+  &:empty {
+    display: none;
+  }
+}

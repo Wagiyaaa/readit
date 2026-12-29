@@ -1,0 +1,95 @@
+.columns {
+  display: flex;
+  align-items: flex-start;
+}
+
+.invisible {
+  visibility: hidden;
+}
+
+.content {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 732px) 316px;
+  gap: 24px;
+  justify-content: center;
+  align-items: start;
+  min-width: 0;
+  padding: 0 16px 48px;
+
+  @media (width < 960px) {
+    grid-template-columns: minmax(0, 732px);
+  }
+
+  @media (width < 576px) {
+    padding-inline: 0;
+  }
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 16px;
+
+  p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+}
+
+.about {
+  position: sticky;
+  top: $header-height + 15px;
+  margin-top: 15px;
+  border-radius: 8px;
+
+  h2 {
+    margin-bottom: 12px;
+  }
+
+  @media (width < 960px) {
+    display: none;
+  }
+}
+
+.sign-up-panel {
+  position: sticky;
+  top: $header-height + 15px;
+  display: grid;
+  flex: none;
+  gap: 10px;
+  width: 283px;
+  margin: 15px 17px 15px 14px;
+  padding: 40px 16px 24px;
+  text-align: center;
+
+  h2 {
+    margin: 0 16px 24px;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.75rem;
+    text-wrap: balance;
+  }
+
+  p {
+    margin-top: 4px;
+    color: var(--text-quiet);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    text-wrap: balance;
+  }
+
+  .btn {
+    --bs-btn-color: #111;
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: #dadce0;
+    --bs-btn-font-weight: 400;
+    --bs-btn-hover-color: #111;
+    --bs-btn-hover-bg: #e9edef;
+    --bs-btn-hover-border-color: #dadce0;
+  }
+
+  @media (width < #{$wide}) {
+    display: none;
+  }
+}

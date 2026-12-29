@@ -6,7 +6,7 @@ const units: [Intl.RelativeTimeFormatUnit, number][] = [
   ["minute", 60],
 ];
 
-const format = new Intl.RelativeTimeFormat("en");
+const format = new Intl.RelativeTimeFormat("en", { style: "short" });
 
 export function timeAgo(date: string): string {
   const seconds = (Date.now() - new Date(date).getTime()) / 1000;

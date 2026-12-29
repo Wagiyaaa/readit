@@ -16,14 +16,9 @@ export function MoreReplies({ hidden, load }: Props) {
 
   if (hidden === 0) return null;
   return (
-    <div className="mt-2">
+    <div className="more-replies">
       <ErrorMessage error={error} />
-      <button
-        type="button"
-        className="btn btn-sm btn-link px-0"
-        disabled={loading}
-        onClick={loadMore}
-      >
+      <button type="button" className="text-button" disabled={loading} onClick={loadMore}>
         More replies ({hidden})
       </button>
     </div>

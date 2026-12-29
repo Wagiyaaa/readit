@@ -11,7 +11,7 @@ export function Field({ label, name, hint, problems, ...input }: Props) {
   const messageId = `${name}-message`;
   const message = problems?.join(" ") ?? hint;
   return (
-    <div className="mb-3">
+    <div className="field">
       <label className="form-label" htmlFor={name}>
         {label}
       </label>

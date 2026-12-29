@@ -42,13 +42,13 @@ export function CommentForm(props: Props) {
   }
 
   return (
-    <form onSubmit={submit} className="mt-2 mb-3">
+    <form onSubmit={submit} className="comment-form">
       <label className="form-label" htmlFor={id}>
         {props.label}
       </label>
       <textarea
         id={id}
-        className="form-control mb-2"
+        className="form-control"
         rows={3}
         maxLength={10000}
         required
@@ -59,7 +59,7 @@ export function CommentForm(props: Props) {
         onChange={(event) => setText(event.target.value)}
       />
       {error && (
-        <div className="alert alert-danger py-2" role="alert">
+        <div className="error-message" role="alert">
           Your comment wasn't saved. {explain(error)}
           {/* In a new tab, because leaving this page would lose the text */}
           {error.code === "not-logged-in" && (
@@ -73,11 +73,11 @@ export function CommentForm(props: Props) {
           )}
         </div>
       )}
-      <button type="submit" className="btn btn-sm btn-primary" disabled={sending}>
+      <button type="submit" className="btn btn-primary" disabled={sending}>
         {props.button}
       </button>
       {props.onCancel && (
-        <button type="button" className="btn btn-sm btn-link" onClick={props.onCancel}>
+        <button type="button" className="btn btn-link" onClick={props.onCancel}>
           Cancel
         </button>
       )}

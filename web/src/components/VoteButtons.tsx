@@ -1,8 +1,11 @@
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 import type { Direction } from "../api";
+import { shortNumber } from "../shortNumber";
 import { useLoginPath } from "../useLoginPath";
 import { useUser } from "../user";
 import { castVote, useVote, type VoteTarget } from "../votes";
+import { DownvoteIcon, UpvoteIcon } from "./icons";
 
 export function VoteButtons(target: VoteTarget) {
   const { user, setUser } = useUser();
@@ -22,7 +25,7 @@ export function VoteButtons(target: VoteTarget) {
     }
   }
 
-  const arrow = (direction: "up" | "down", name: string, symbol: string) => (
+  const arrow = (direction: "up" | "down", name: string, icon: ReactNode) => (
     <button
       type="button"
       className={`vote vote-${direction}`}
@@ -30,22 +33,27 @@ export function VoteButtons(target: VoteTarget) {
       aria-pressed={mine === direction}
       onClick={() => choose(direction)}
     >
-      {symbol}
+      {icon}
     </button>
   );
 
   return (
-    <div className="votes">
-      {arrow("up", "Upvote", "▲")}
-      <span className="score">
-        {score} {Math.abs(score) === 1 ? "point" : "points"}
-      </span>
-      {arrow("down", "Downvote", "▼")}
+    <>
+      <div className={`votes voted-${mine}`}>
+        {arrow("up", "Upvote", <UpvoteIcon filled={mine === "up"} />)}
+        <span className="score">
+          {shortNumber(score)}
+          <span className="visually-hidden">
+            {Math.abs(score) === 1 ? " point" : " points"}
+          </span>
+        </span>
+        {arrow("down", "Downvote", <DownvoteIcon filled={mine === "down"} />)}
+      </div>
       {error && (
-        <span className="text-danger small" role="alert">
+        <span className="problem" role="alert">
           Your vote wasn't saved. {error.message}
         </span>
       )}
-    </div>
+    </>
   );
 }

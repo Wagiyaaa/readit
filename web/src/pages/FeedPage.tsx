@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import type { Sort } from "../api";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { PostCard } from "../components/PostCard";
+import { PostPlaceholder } from "../components/PostPlaceholder";
 import { useFeed } from "../useFeed";
 
 function PostList({ sort }: { sort: Sort }) {
@@ -29,8 +30,17 @@ function PostList({ sort }: { sort: Sort }) {
           </li>
         ))}
       </ul>
-      <div ref={end} className="feed-end" aria-live="polite">
-        {loading && "Loading posts…"}
+      <div ref={end} />
+      {/* Where the next posts will be, so the page stays still when they arrive */}
+      {!done && !error && (
+        <>
+          <PostPlaceholder />
+          <PostPlaceholder />
+          <PostPlaceholder />
+        </>
+      )}
+      <div className="feed-end" aria-live="polite">
+        {loading && <span className="visually-hidden">Loading posts…</span>}
         {error && (
           <>
             <ErrorMessage error={error} />
@@ -52,7 +62,7 @@ export function FeedPage() {
     <>
       <title>Readit</title>
       <h1 className="visually-hidden">Posts</h1>
-      <nav className="sorts" aria-label="Sort posts">
+      <nav className="tabs" aria-label="Sort posts">
         <Link to="/" aria-current={sort === "hot" ? "page" : undefined}>
           Hot
         </Link>

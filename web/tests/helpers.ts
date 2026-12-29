@@ -35,14 +35,20 @@ export async function signUp(page: Page) {
   await page.goto("/signup");
   await fillAccountForm(page, username);
   await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+  await expect(accountMenu(page)).toBeVisible();
   return username;
 }
 
+export const header = (page: Page) => page.getByRole("banner");
+
+export const accountMenu = (page: Page) =>
+  page.getByRole("button", { name: "Account menu" });
+
 /** Waits for the answer, because opening another page first would cancel it. */
 export async function logOut(page: Page) {
+  await accountMenu(page).click();
   await page.getByRole("button", { name: "Log out" }).click();
-  await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
+  await expect(header(page).getByRole("link", { name: "Log In" })).toBeVisible();
 }
 
 export async function createPostThroughApi(
@@ -96,6 +102,13 @@ export async function holdFirstAnswer(page: Page, url: string | RegExp) {
       await page.waitForTimeout(300);
     },
   };
+}
+
+export async function expectNoSidewaysScroll(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
 }
 
 export const titles = (page: Page) => page.getByRole("article").getByRole("heading");

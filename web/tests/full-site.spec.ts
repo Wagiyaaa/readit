@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, scrollToEnd, test, titles } from "./helpers";
+import { expect, expectNoSidewaysScroll, scrollToEnd, test, titles } from "./helpers";
 
 // See docs/checklists/test-data.md, item 12. These run on a site filled by
 // add-test-data, on a computer and on a phone. They share it, so they change nothing.
@@ -8,13 +8,6 @@ import { expect, scrollToEnd, test, titles } from "./helpers";
 test.slow();
 
 type Post = { id: number; title: string; "comment-count": number };
-
-async function fitsTheScreen(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBe(0);
-}
 
 async function allPosts(page: Page) {
   const posts: Post[] = [];
@@ -39,7 +32,7 @@ test("scrolling to the end of the feed shows every post once", async ({ page }) 
     .evaluateAll((all) => all.map((link) => link.getAttribute("href")));
   expect(links).toHaveLength(300);
   expect(links).toEqual((await allPosts(page)).map(({ id }) => `/posts/${id}`));
-  await fitsTheScreen(page);
+  await expectNoSidewaysScroll(page);
 });
 
 test("the long thread can be opened to its last reply", async ({ page }) => {
@@ -58,7 +51,7 @@ test("the long thread can be opened to its last reply", async ({ page }) => {
   await expect(more).toHaveCount(0);
   // The end of a story that goes 26 levels down
   await expect(page.getByText("The end. The goose lived for")).toBeVisible();
-  await fitsTheScreen(page);
+  await expectNoSidewaysScroll(page);
 });
 
 test("a misspelled search finds a post", async ({ page }) => {
@@ -71,7 +64,7 @@ test("a misspelled search finds a post", async ({ page }) => {
       .filter({ hasText: /croissants/i })
       .first(),
   ).toBeVisible();
-  await fitsTheScreen(page);
+  await expectNoSidewaysScroll(page);
 });
 
 test("posts that are hard to show fit the screen", async ({ page }) => {
@@ -87,6 +80,6 @@ test("posts that are hard to show fit the screen", async ({ page }) => {
     await page.goto(`/posts/${post?.id}`);
     await expect(titles(page)).toHaveText(post?.title ?? "missing");
     await expect(page.locator(".comment-body").first()).toBeVisible();
-    await fitsTheScreen(page);
+    await expectNoSidewaysScroll(page);
   }
 });

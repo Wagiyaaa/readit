@@ -11,7 +11,7 @@ function Results({ q, page }: { q: string; page: number }) {
   const next = results?.["next-page"];
   return (
     <>
-      <h1 className="h5 mb-3 search-title">Results for “{q}”</h1>
+      <h1 className="search-title">Results for “{q}”</h1>
       <ul className="posts">
         {results?.posts.map((post) => (
           <li key={post.id}>

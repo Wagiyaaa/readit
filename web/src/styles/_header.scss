@@ -1,0 +1,186 @@
+$header-height: 56px;
+// From here on, the menu has a place beside the page
+$wide: 1200px;
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: grid;
+  // Equal sides keep the search box in the middle of the window
+  grid-template-columns: 1fr minmax(0, 560px) 1fr;
+  gap: 16px;
+  align-items: center;
+  height: $header-height;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--outline);
+  background: var(--page);
+
+  @media (width < #{$wide}) {
+    grid-template-columns: auto minmax(0, 560px) auto;
+    justify-content: space-between;
+  }
+
+  @media (width < 576px) {
+    gap: 8px;
+    padding-inline: 8px;
+  }
+}
+
+.header-start,
+.header-end {
+  display: flex;
+  align-items: center;
+}
+
+.header-end {
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.logo {
+  margin: -2px 0 0 6px;
+  color: var(--text-strong);
+  font-size: 1.8rem;
+  font-weight: 700;
+  // A little heavier than bold
+  -webkit-text-stroke: 0.6px;
+  letter-spacing: -0.035em;
+  line-height: 1;
+
+  &:hover {
+    color: var(--text-strong);
+    text-decoration: none;
+  }
+
+  img {
+    display: none;
+    width: 32px;
+  }
+
+  @media (width < 576px) {
+    img {
+      display: block;
+    }
+
+    span {
+      display: none;
+    }
+  }
+}
+
+.create-button {
+  --bs-btn-color: var(--text-menu);
+  --bs-btn-hover-color: var(--text-menu);
+  --bs-btn-hover-bg: var(--control);
+
+  display: flex;
+  gap: 8px;
+
+  @media (width < 576px) {
+    --bs-btn-padding-x: 0.5625rem;
+
+    span {
+      @include visually-hidden;
+    }
+  }
+}
+
+.sign-up-button {
+  @media (width < 576px) {
+    display: none;
+  }
+}
+
+.search-box form {
+  position: relative;
+
+  img {
+    position: absolute;
+    top: 9px;
+    left: 7px;
+    width: 24px;
+  }
+
+  input {
+    width: 100%;
+    height: 42px;
+    padding: 0 48px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--control);
+    color: var(--text-strong);
+
+    &::placeholder {
+      color: var(--text-quiet);
+      opacity: 1;
+    }
+
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+
+    &:hover {
+      background: var(--control-hover);
+
+      &::placeholder {
+        color: var(--text);
+      }
+    }
+
+    &:placeholder-shown:not(:focus) {
+      text-align: center;
+    }
+  }
+
+  // Enter searches, as on Reddit. The button appears once you are using the box.
+  button {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+  }
+
+  &:not(:focus-within):has(input:placeholder-shown) button {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @media (width < 576px) {
+    img {
+      display: none;
+    }
+
+    input {
+      padding: 0 40px 0 16px;
+
+      &:placeholder-shown:not(:focus) {
+        padding-right: 16px;
+        text-align: left;
+      }
+    }
+  }
+}
+
+.account-menu {
+  inset: 52px 16px auto auto;
+  width: 256px;
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--page);
+  color: var(--text-menu);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 40%);
+  outline: 1px solid var(--outline);
+}
+
+.account-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+
+  span:last-child {
+    overflow-wrap: anywhere;
+  }
+}

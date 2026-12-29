@@ -41,12 +41,12 @@ export function SubmitPage() {
   if (user === undefined) return null;
   if (user === null) return <Navigate to="/login?next=/submit" replace />;
   return (
-    <div className="panel">
+    <div className="submit-page">
       <title>Create post · Readit</title>
-      <h1 className="h4 mb-3">Create a post</h1>
+      <h1>Create a post</h1>
       <form onSubmit={submit}>
         {!error?.fields && <ErrorMessage error={error} />}
-        <div className="mb-3">
+        <div className="field">
           <label className="form-label" htmlFor="community">
             Community
           </label>
@@ -57,9 +57,7 @@ export function SubmitPage() {
             ))}
           </select>
           {error?.fields?.community && (
-            <div className="text-danger small mt-1">
-              {error.fields.community.join(" ")}
-            </div>
+            <div className="problem">{error.fields.community.join(" ")}</div>
           )}
         </div>
         <Field
@@ -69,9 +67,9 @@ export function SubmitPage() {
           required
           problems={error?.fields?.title}
         />
-        <div className="mb-3">
+        <div className="field">
           <label className="form-label" htmlFor="body">
-            Text <span className="text-secondary">(optional)</span>
+            Text <span className="quiet">(optional)</span>
           </label>
           <textarea
             id="body"
