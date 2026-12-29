@@ -636,6 +636,9 @@
 
 ;; Stopping
 
+(defn worker-running? [system]
+  (.isAlive ^Thread (:thread (::main/search-worker system))))
+
 (defn ask-over-http
   "Starts a search and doesn't wait for the answer."
   [system]
@@ -653,7 +656,8 @@
         (is (wait-until 5000 #(asked-for? server "/_doc/")))
         (ask-over-http system)
         (is (wait-until 5000 #(asked-for? server "/_search")))
-        (is (< (milliseconds #(ig/halt! system)) 4000)))))
+        (is (< (milliseconds #(ig/halt! system)) 4000))
+        (is (not (worker-running? system))))))
   (is (= [1] (map :subject-id (rows))))
   (with-worker test-db/elastic usual-waits
     #(is (wait-until 10000 (fn [] (= ["Bread"] (found "bread")))))))
@@ -665,6 +669,7 @@
       (let [system (ig/init (system-config (:url server)))]
         (is (wait-until 5000 #(asked-for? server "/_bulk")))
         (is (< (milliseconds #(ig/halt! system)) 4000))
+        (is (not (worker-running? system)))
         (is (not (asked-for? server "/_aliases"))))))
   (is (= [1] (map :subject-id (rows))))
   (with-worker test-db/elastic usual-waits

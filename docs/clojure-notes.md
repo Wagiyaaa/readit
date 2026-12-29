@@ -101,7 +101,7 @@ when someone asks the worker to stop:
 
 ## Calling Java (`src/readit/search/elastic.clj`)
 
-`(.send client request)` calls the method `send` on `client`, and
+`(.sendAsync client request handler)` calls the method `sendAsync` on `client`, and
 `(HttpRequest/newBuilder)` calls a static method. A **type hint**, such as
 `^HttpClient`, tells Clojure the class. Usually it only makes the call faster. Here
 Java refuses the call without it, because the client's real class is private.
