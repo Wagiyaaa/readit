@@ -48,7 +48,8 @@ themselves.
    checklist and the code, not the builder's opinion of it. They must try to make
    it fail, and report what they ran and what happened. If the code changes after a
    review, a reviewer checks those changes before the merge. At the light level this
-   can be a short look at only the changes.
+   can be a short look at only the changes. Use the `reviewer` agent in
+   `.claude/agents/reviewer.md`.
 4. **Known bugs, and everything untested or uncertain, are listed** in the PR under
    "Known limits".
 
@@ -62,7 +63,7 @@ A report uses one of three words, followed by the evidence:
   - the commit
   - the last lines of `bin/check` on it, and the link to its CI run
   - for each checklist item, its test, and how it was seen failing or, at the light
-    level only, that it wasn't
+    level or under an exception the owner approved, that it wasn't
   - the reviewer's verdict, the commit they reviewed, and what changed since
   - what is untested or uncertain, or "nothing known"
 - **NOT DONE:** what is missing or failing, with the output.
