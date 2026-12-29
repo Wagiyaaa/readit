@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { type ApiError, api, type Direction, type Post, send } from "./api";
+import { currentReader } from "./reader";
 
-// Votes live outside the pages, so a vote on a post's own page also shows in the
-// feed. See decision 0009.
+// The one place that knows each post's score and the reader's vote. A post kept
+// by a page may be older, so pages show what is here. See decision 0009.
 
 type Vote = { score: number; mine: Direction };
 type Entry = {
@@ -33,15 +34,13 @@ export const startLoading = () => clock;
 export function postsLoaded(posts: Post[], startedAt: number) {
   for (const post of posts) {
     const entry = entries.get(post.id);
-    if (entry && !entry.sending && entry.changedAt <= startedAt) entries.delete(post.id);
+    if (entry && (entry.sending || entry.changedAt > startedAt)) continue;
+    const mine = post["my-vote"];
+    update(post.id, { saved: { score: post.score, mine }, wanted: mine, sending: false });
   }
 }
 
-/** Another person's votes mustn't show after logging in or out. */
-export function forgetVotes() {
-  entries.clear();
-  for (const listener of listeners) listener();
-}
+export const forgetVotes = () => entries.clear();
 
 /** The score and arrow to show: what was chosen, even before it is saved. */
 function shown({ saved, wanted }: Entry): Vote {
@@ -60,15 +59,14 @@ export async function castVote(
   // The loop below, started by an earlier click, will send this choice too
   if (before?.sending) return;
 
+  const reader = currentReader();
+  let direction = wanted;
   while (true) {
-    const entry = entries.get(id);
-    if (!entry) return; // logged out meanwhile
-    const direction = entry.wanted;
     const { data, error } = await send(
       api.PUT("/api/posts/{id}/vote", { params: { path: { id } }, body: { direction } }),
     );
     const latest = entries.get(id);
-    if (!latest) return;
+    if (!latest || reader !== currentReader()) return;
     if (!data) {
       update(id, { ...latest, wanted: latest.saved.mine, sending: false, error });
       return error;
@@ -77,6 +75,7 @@ export async function castVote(
     const finished = latest.wanted === nowSaved.mine;
     update(id, { ...latest, saved: nowSaved, sending: !finished });
     if (finished) return;
+    direction = latest.wanted;
   }
 }
 

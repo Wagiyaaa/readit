@@ -150,15 +150,6 @@
       (is (= [["Hello" "ana" nil]]
              (map (juxt :title :author :community) (:posts (:body (get-feed nil)))))))))
 
-(deftest names-are-loaded-in-one-query
-  (let [session (cookie (sign-up "ana"))
-        calls (atom 0)
-        usernames identity/usernames]
-    (dotimes [n 10] (create-post session (str "Post " n)))
-    (with-redefs [identity/usernames (fn [db ids] (swap! calls inc) (usernames db ids))]
-      (get-feed nil))
-    (is (= 1 @calls))))
-
 (deftest unexpected-errors-hide-details
   (with-redefs [identity/user-for-token (fn [_ _] (throw (ex-info "secret detail" {})))]
     (let [response (send-request :get "/api/me" {:cookie "session=abc"})]

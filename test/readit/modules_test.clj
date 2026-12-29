@@ -41,7 +41,7 @@
 
 (def test-helpers
   "Files among the tests that hold no tests themselves."
-  #{"test_db.clj" "e2e_server.clj" "ourServer.ts"})
+  #{"test_db.clj" "test_http.clj" "e2e_server.clj" "helpers.ts" "ourServer.ts"})
 
 (defn unexpected-files
   "The test runners skip files whose names don't end as they expect."

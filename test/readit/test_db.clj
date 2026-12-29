@@ -30,6 +30,16 @@
 (defn connection []
   (db/with-options @pool))
 
+(defn count-queries
+  "How many queries run while calling `f`."
+  [f]
+  (let [queries (atom 0)
+        counting (fn [run] (fn [& args] (swap! queries inc) (apply run args)))]
+    (with-redefs [db/query (counting db/query)
+                  db/query-one (counting db/query-one)]
+      (f))
+    @queries))
+
 (defn empty-tables
   "Use as a fixture, so every test starts without users or posts."
   [test]

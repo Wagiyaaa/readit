@@ -1,5 +1,12 @@
 import type { Page, Route } from "@playwright/test";
-import { createPostThroughApi, expect, fillAccountForm, signUp, test } from "./helpers";
+import {
+  createPostThroughApi,
+  expect,
+  fillAccountForm,
+  signUp,
+  test,
+  uniqueName,
+} from "./helpers";
 
 // See docs/checklists/voting.md for what these protect.
 
@@ -139,17 +146,110 @@ test("a vote on the post's page shows in the feed after going back", async ({ pa
   );
 });
 
-test("one person's votes don't show to the next", async ({ page }) => {
+test("a vote in the feed survives opening the post and going back", async ({ page }) => {
   const { title } = await openNewPost(page);
   await page.goto("/?sort=new");
-  const upvote = page
-    .getByRole("article")
-    .filter({ hasText: title })
-    .getByRole("button", { name: "Upvote" });
+  const card = page.getByRole("article").filter({ hasText: title });
+  const upvote = card.getByRole("button", { name: "Upvote" });
+  const saved = page.waitForResponse("**/api/posts/*/vote");
   await upvote.click();
-  await expect(upvote).toHaveAttribute("aria-pressed", "true");
+  await saved;
+  for (let visit = 1; visit <= 2; visit++) {
+    const loaded = page.waitForResponse(/\/api\/posts\/\d+$/);
+    await card.getByRole("link", { name: title }).click();
+    await loaded;
+    await expectVote(page, "1 point", "up");
+    await page.goBack();
+    await expect(card.locator(".score")).toHaveText("1 point");
+    await expect(upvote).toHaveAttribute("aria-pressed", "true");
+  }
+});
+
+/** A post with a saved upvote from the person now logged in. */
+async function openVotedPost(page: Page) {
+  const post = await openNewPost(page);
+  const saved = page.waitForResponse("**/api/posts/*/vote");
+  await up(page).click();
+  await saved;
+  const card = page.getByRole("article").filter({ hasText: post.title });
+  return { ...post, upvote: card.getByRole("button", { name: "Upvote" }) };
+}
+
+async function logOut(page: Page) {
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
-  await page.goBack(); // the feed as it was, unless we forget it
+}
+
+test("logging out on the feed clears the votes on screen", async ({ page }) => {
+  const { upvote } = await openVotedPost(page);
+  await page.goto("/");
+  await expect(upvote).toHaveAttribute("aria-pressed", "true");
+  await logOut(page);
   await expect(upvote).toHaveAttribute("aria-pressed", "false");
+});
+
+test("going back after logging out doesn't show the old votes", async ({ page }) => {
+  const { upvote } = await openVotedPost(page);
+  await page.goto("/?sort=new");
+  await expect(upvote).toHaveAttribute("aria-pressed", "true");
+  await logOut(page);
+  await page.goBack();
+  await expect(page).toHaveURL("/?sort=new");
+  await expect(upvote).toHaveAttribute("aria-pressed", "false");
+});
+
+test("a feed that arrives after logging out isn't remembered", async ({ page }) => {
+  const { upvote } = await openVotedPost(page);
+  let release = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let held = 0;
+  await page.route("**/api/feed?sort=new", async (route) => {
+    const response = await route.fetch();
+    if (held++ === 0) await released;
+    await route.fulfill({ response });
+  });
+  await page.goto("/?sort=new");
+  await expect.poll(() => held).toBe(1);
+  await logOut(page);
+  const late = page.waitForResponse("**/api/feed?sort=new");
+  release();
+  await late;
+  await page.goBack();
+  await expect(upvote).toHaveAttribute("aria-pressed", "false");
+});
+
+test("one person's late answer doesn't touch the next person's vote", async ({
+  page,
+}) => {
+  const { id } = await openNewPost(page);
+  let release = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let count = 0;
+  await page.route("**/api/posts/*/vote", async (route) => {
+    count++;
+    if (count > 1) return released.then(() => route.abort());
+    const response = await route.fetch();
+    await released;
+    await route.fulfill({ response });
+  });
+  await up(page).click();
+  await expect.poll(() => count).toBe(1);
+  await logOut(page);
+
+  // Move around inside the page, because a reload would forget everything
+  await page.getByRole("link", { name: "Sign up" }).click();
+  await fillAccountForm(page, uniqueName());
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+  await page.locator(`a[href="/posts/${id}"]`).click();
+  await expectVote(page, "1 point", "none");
+  await up(page).click();
+  await expect.poll(() => count).toBe(2);
+  release();
+  await expect(page.getByRole("alert")).toContainText("Your vote wasn't saved.");
+  await expectVote(page, "1 point", "none");
 });

@@ -116,14 +116,17 @@
     (vote ana 1 "none")
     (is (= ["none" ["none"]] (my-votes ana)))))
 
-(deftest votes-are-loaded-in-one-query
+(deftest longer-feeds-need-no-more-queries
   (let [session (cookie (sign-up "ana"))
-        calls (atom 0)
-        votes-by voting/votes-by]
-    (dotimes [n 10] (create-post session (str "Post " n)))
-    (with-redefs [voting/votes-by (fn [& args] (swap! calls inc) (apply votes-by args))]
-      (send-request :get "/api/feed" {:cookie session}))
-    (is (= 1 @calls))))
+        queries (fn []
+                  (test-db/count-queries
+                   #(send-request :get "/api/feed" {:cookie session})))]
+    (vote! 1 (add-post!) "up")
+    (let [for-one-post (queries)]
+      ;; Each by a different author
+      (dotimes [_ 9] (vote! 1 (add-post!) "up"))
+      (is (< 3 for-one-post))
+      (is (= for-one-post (queries))))))
 
 (deftest feed-without-votes
   (let [session (cookie (sign-up "ana"))]

@@ -3,7 +3,7 @@
 Design: [0009](../decisions/0009-voting.md). Rules:
 [definition of done](../definition-of-done.md).
 
-Tests 1 to 12 are in `test/readit/voting_test.clj`, and 13 to 20 in
+Tests 1 to 12 are in `test/readit/voting_test.clj`, and 13 to 24 in
 `web/tests/voting.spec.ts`. Each was seen failing when the code it protects was
 deliberately broken.
 
@@ -20,9 +20,9 @@ with the post's new `score` and `my-vote`. Every post in the API gains `my-vote`
 | 4 | 20 people upvoting at once change the score by exactly 20 | many-people-at-once |
 | 5 | After several people vote and change their votes at once, the score equals the sum of the votes table | changing-votes-at-once |
 | 6 | If changing the score fails, the vote isn't saved either | vote-and-score-are-saved-together |
-| 7 | Not logged in gives 401, an unknown post 404, any other direction 422, and none of them save anything | refused-votes |
+| 7 | Not logged in gives 401, an unknown post 404, any other direction 422, and none of them save anything. Input is checked before the login | refused-votes |
 | 8 | A post and the feed show the reader's own vote, and `none` when logged out | seeing-your-own-vote |
-| 9 | One page of the feed looks up the reader's votes in one query | votes-are-loaded-in-one-query |
+| 9 | One page of the feed looks up the reader's votes in one query | longer-feeds-need-no-more-queries |
 | 10 | If the votes can't be loaded, the feed still shows the posts, with `none` | feed-without-votes |
 | 11 | A post at 10 ranks level with a one-day-older post at 100 after real votes, not edited scores | ten-times-the-votes-make-up-for-a-day |
 | 12 | A command recalculates every score from the votes, and fixes one that was wrong | recounting |
@@ -38,4 +38,10 @@ with the post's new `score` and `my-vote`. Every post in the API gains `my-vote`
 | 17 | Clicking an arrow when logged out leads to the login page, then back | voting when logged out leads to login, then back |
 | 18 | The arrows work with a keyboard, and a screen reader hears their name and whether they are pressed | the arrows work with a keyboard |
 | 19 | A vote cast on the post's own page also shows in the feed after going Back | a vote on the post's page shows in the feed after going back |
-| 20 | After logging out, going Back doesn't show the previous person's votes | one person's votes don't show to the next |
+| 20 | After logging out, going Back doesn't show the previous person's votes | going back after logging out doesn't show the old votes |
+| 21 | A vote made in the feed is still there after opening the post and going Back, twice | a vote in the feed survives opening the post and going back |
+| 22 | Logging out while on the feed clears the votes on screen | logging out on the feed clears the votes on screen |
+| 23 | A feed that arrives after logging out isn't remembered | a feed that arrives after logging out isn't remembered |
+| 24 | A late answer to one person's vote doesn't change the next person's | one person's late answer doesn't touch the next person's vote |
+
+Items 21 to 24 were added after an independent review found them broken.

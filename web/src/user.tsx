@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { api, send, type User } from "./api";
+import { changeReader } from "./reader";
 import { forgetFeeds } from "./useFeed";
 import { forgetVotes } from "./votes";
 
@@ -21,6 +22,8 @@ const UserContext = createContext<UserState | null>(null);
 export function UserProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<User | null>();
   const setUser = useCallback((next: User | null) => {
+    // Votes on screen and in memory belong to the previous reader
+    changeReader();
     forgetFeeds();
     forgetVotes();
     setUserState(next);
